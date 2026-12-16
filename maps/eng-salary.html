@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>U.S. Mid-Career Engineer Salary Heat Map</title>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Leaflet CSS & JS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <style>
+    .leaflet-container {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+    }
+    /* Custom Leaflet Popup Styling */
+    .leaflet-popup-content-wrapper {
+      border-radius: 1rem;
+      padding: 0;
+      overflow: hidden;
+      box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.25), 0 8px 10px -6px rgba(15, 23, 42, 0.15);
+      border: 1px solid #e2e8f0;
+    }
+    .leaflet-popup-content {
+      margin: 0;
+      width: 270px !important;
+    }
+    .leaflet-popup-tip {
+      background: #ffffff;
+    }
+    .leaflet-container a.leaflet-popup-close-button {
+      color: #94a3b8;
+      top: 10px;
+      right: 10px;
+      font-size: 18px;
+    }
+    .leaflet-container a.leaflet-popup-close-button:hover {
+      color: #0f172a;
+    }
+    /* Smooth custom scrollbar for rankings drawer */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-900 font-sans antialiased h-screen flex flex-col overflow-hidden">
+
+  <!-- Top Dark-Slate HUD Header & Controls -->
+  <header class="bg-slate-900 text-slate-100 border-b border-slate-800 shadow-lg z-30 shrink-0">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3">
+      
+      <!-- Row 1: Title + Metric Switcher + Drawer Toggle -->
+      <div class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+        
+        <!-- Brand & Title -->
+        <div class="flex items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center justify-center w-2.5 h-2.5 rounded-full bg-teal-400 shadow-[0_0_10px_#2dd4bf]"></span>
+              <h1 class="text-base sm:text-lg font-bold tracking-tight text-white">
+                U.S. Mid-Career Engineer Salary Map
+              </h1>
+            </div>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Modeled estimates from public BLS &amp; BEA data &middot; OpenStreetMap Choropleth
+            </p>
+          </div>
+
+          <!-- Mobile-only Rankings Drawer Button -->
+          <button
+            id="btn-toggle-drawer-mobile"
+            type="button"
+            class="xl:hidden inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold transition-colors shadow-sm shrink-0"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+            Rankings
+          </button>
+        </div>
+
+        <!-- Metric Switcher Buttons -->
+        <div class="flex flex-wrap items-center gap-1.5 bg-slate-950/80 p-1 rounded-xl border border-slate-800" role="group" aria-label="Salary Metric Switcher">
+          <button
+            data-metric="hybrid"
+            type="button"
+            class="metric-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 bg-teal-500 text-slate-950 shadow-sm"
+            aria-pressed="true"
+          >
+            Hybrid Mech + Software
+          </button>
+          <button
+            data-metric="colAdjusted"
+            type="button"
+            class="metric-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 text-slate-300 hover:text-white hover:bg-slate-800"
+            aria-pressed="false"
+          >
+            COL-Adjusted (Real $)
+          </button>
+          <button
+            data-metric="sw"
+            type="button"
+            class="metric-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 text-slate-300 hover:text-white hover:bg-slate-800"
+            aria-pressed="false"
+          >
+            Software Track (BLS)
+          </button>
+          <button
+            data-metric="me"
+            type="button"
+            class="metric-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 text-slate-300 hover:text-white hover:bg-slate-800"
+            aria-pressed="false"
+          >
+            Mechanical Track (BLS)
+          </button>
+        </div>
+
+        <!-- Desktop Rankings & Methodology Buttons -->
+        <div class="hidden xl:flex items-center gap-2">
+          <button
+            id="btn-methodology"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors"
+          >
+            <svg class="w-3.5 h-3.5 text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+            Methodology
+          </button>
+          <button
+            id="btn-toggle-drawer"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold transition-colors shadow-sm"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 4h18M3 10h12M3 16h18"/></svg>
+            State Rankings &amp; Search
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 2: Quick Views + Opacity Slider + Mobile Methodology -->
+      <div class="mt-2.5 pt-2.5 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+        
+        <!-- Quick-View Zoom Buttons -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mr-1">View:</span>
+          <button
+            id="view-us"
+            type="button"
+            class="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-800 text-slate-100 hover:bg-slate-700 border border-slate-700 transition-colors"
+          >
+            Contiguous US
+          </button>
+          <button
+            id="view-ak"
+            type="button"
+            class="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-800/60 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700/70 transition-colors"
+          >
+            Alaska
+          </button>
+          <button
+            id="view-hi"
+            type="button"
+            class="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-800/60 text-slate-300 hover:bg-slate-700 hover:text-white border border-slate-700/70 transition-colors"
+          >
+            Hawaii
+          </button>
+          <button
+            id="btn-methodology-mobile"
+            type="button"
+            class="xl:hidden px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-800/60 text-teal-300 hover:bg-slate-700 border border-slate-700/70 transition-colors"
+          >
+            Methodology
+          </button>
+        </div>
+
+        <!-- Overlay Opacity Slider -->
+        <div class="flex items-center gap-2.5 bg-slate-950/60 px-3 py-1 rounded-xl border border-slate-800">
+          <label for="opacity-slider" class="text-xs font-medium text-slate-400 whitespace-nowrap">
+            Overlay Opacity
+          </label>
+          <input
+            id="opacity-slider"
+            type="range"
+            min="10"
+            max="95"
+            value="72"
+            class="w-24 sm:w-32 accent-teal-400 cursor-pointer"
+          />
+          <span id="opacity-value" class="text-xs font-semibold text-teal-300 w-8 text-right">72%</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Interactive Map Workspace -->
+  <main class="relative flex-1 w-full overflow-hidden">
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="absolute inset-0 z-[500] bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center">
+      <div class="w-10 h-10 border-4 border-slate-700 border-t-teal-400 rounded-full animate-spin mb-3"></div>
+      <p class="text-sm font-semibold text-white">Loading U.S. State Boundaries &amp; OpenStreetMap...</p>
+      <p class="text-xs text-slate-400 mt-1">Computing engineer compensation &amp; regional purchasing power</p>
+    </div>
+
+    <!-- Error Banner (Hidden by default) -->
+    <div id="error-banner" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-[600] max-w-md w-[92%] bg-red-950/95 border border-red-700 text-red-100 px-4 py-3 rounded-xl shadow-2xl text-sm">
+      <div class="flex items-start gap-2.5">
+        <svg class="w-5 h-5 text-red-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg>
+        <div>
+          <p class="font-semibold">Unable to load GeoJSON boundaries</p>
+          <p id="error-message" class="text-xs mt-1 text-red-200/90">Please check your internet connection and reload.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Leaflet Map Canvas -->
+    <div id="map" class="w-full h-full"></div>
+
+    <!-- Floating Info Card (Top-Right Light Card HUD) -->
+    <aside
+      id="info-card"
+      class="absolute top-3 right-3 z-[400] w-72 sm:w-80 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 p-4 pointer-events-none transition-all duration-150"
+    >
+      <!-- Default Placeholder -->
+      <div id="info-placeholder">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-teal-700">State Inspector</span>
+          <span class="text-[11px] font-medium text-slate-400">50 States + D.C.</span>
+        </div>
+        <p class="text-sm font-semibold text-slate-800 mt-1.5">Hover over any state to inspect</p>
+        <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+          Click a state to zoom in and pin its full salary breakdown on OpenStreetMap.
+        </p>
+      </div>
+
+      <!-- Active State Content -->
+      <div id="info-content" class="hidden">
+        <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+          <div class="min-w-0">
+            <h2 id="info-name" class="text-base font-bold text-slate-900 truncate">State Name</h2>
+            <p id="info-metric-label" class="text-[11px] font-semibold uppercase tracking-wider text-teal-700 mt-0.5">
+              Hybrid Mech + Software
+            </p>
+          </div>
+          <span id="info-rank" class="shrink-0 inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-slate-900 text-amber-300 shadow-sm">
+            #1
+          </span>
+        </div>
+
+        <!-- Primary Highlighted Value -->
+        <div class="my-2.5 flex items-baseline justify-between bg-slate-50 rounded-xl px-3 py-2 border border-slate-200/70">
+          <span class="text-xs font-medium text-slate-500">Active Metric</span>
+          <span id="info-primary" class="text-xl font-extrabold text-slate-900 tracking-tight">$0</span>
+        </div>
+
+        <!-- Full Breakdown -->
+        <div class="space-y-1.5 text-xs">
+          <div class="flex justify-between items-center">
+            <span class="text-slate-500">Hybrid Mech + Software Est.</span>
+            <span id="info-hybrid" class="font-semibold text-slate-800">$0</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-500">COL-Adjusted Real Salary</span>
+            <span id="info-col" class="font-semibold text-emerald-700">$0</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-500">BLS Software Dev Mean</span>
+            <span id="info-sw" class="font-medium text-slate-700">$0</span>
+          </div>
+          <div class="flex justify-between items-center">
+            <span class="text-slate-500">BLS Mechanical Eng Mean</span>
+            <span id="info-me" class="font-medium text-slate-700">$0</span>
+          </div>
+          <div class="flex justify-between items-center pt-1.5 border-t border-slate-100">
+            <span class="text-slate-500">BEA Cost-of-Living (RPP)</span>
+            <span id="info-rpp" class="font-semibold text-slate-800">100.0</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Dynamic Legend (Bottom-Right) -->
+    <div
+      id="legend"
+      class="absolute bottom-7 right-3 z-[400] bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-slate-200/90 p-3.5 text-xs min-w-[175px]"
+    >
+      <p id="legend-title" class="font-bold text-slate-900 mb-2">Hybrid Mech + Software</p>
+      <div id="legend-items" class="space-y-1.5"></div>
+    </div>
+
+    <!-- Collapsible State Rankings & Search Drawer (Left Slide-Over) -->
+    <section
+      id="rankings-drawer"
+      class="absolute top-0 left-0 bottom-0 z-[450] w-full sm:w-96 bg-white/98 backdrop-blur-md border-r border-slate-200 shadow-2xl flex flex-col transform -translate-x-full transition-transform duration-300 ease-out"
+      aria-label="State Rankings and Search"
+    >
+      <!-- Drawer Header -->
+      <div class="p-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+        <div>
+          <h2 class="text-sm font-bold tracking-tight">State Rankings &amp; Search</h2>
+          <p class="text-[11px] text-slate-400">Click any state to fly there on the map</p>
+        </div>
+        <button
+          id="btn-close-drawer"
+          type="button"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+          aria-label="Close rankings drawer"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Search & Sort Controls -->
+      <div class="p-3 bg-slate-50 border-b border-slate-200 space-y-2.5 shrink-0">
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1010.5 18a7.5 7.5 0 006.15-3.35z"/></svg>
+          <input
+            id="state-search"
+            type="text"
+            placeholder="Search state (e.g., Washington, Texas)..."
+            class="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/50 focus:border-teal-500"
+          />
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <label for="sort-select" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Sort By:</label>
+          <select
+            id="sort-select"
+            class="flex-1 text-xs font-medium bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-teal-500/50"
+          >
+            <option value="hybrid">Hybrid Mech + Software Salary</option>
+            <option value="colAdjusted">COL-Adjusted Real Salary</option>
+            <option value="sw">Software Dev Mean (BLS)</option>
+            <option value="me">Mechanical Eng Mean (BLS)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Rankings List -->
+      <div id="rankings-list" class="flex-1 overflow-y-auto custom-scroll divide-y divide-slate-100"></div>
+    </section>
+
+    <!-- Methodology Modal / Popover -->
+    <div
+      id="methodology-modal"
+      class="hidden fixed inset-0 z-[700] bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="methodology-title"
+    >
+      <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full overflow-hidden">
+        <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+          <h3 id="methodology-title" class="text-sm font-bold tracking-tight">Salary Model &amp; Data Methodology</h3>
+          <button
+            id="btn-close-methodology"
+            type="button"
+            class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
+            aria-label="Close methodology dialog"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <div class="p-5 space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
+          <p>
+            This map estimates average mid-career compensation for
+            <strong class="text-slate-900">hybrid mechanical / software engineering roles</strong>
+            (e.g., robotics, mechatronics, embedded software, autonomy, and controls).
+            Figures are <strong class="text-slate-900">modeled estimates</strong> built from public government
+            wage data&mdash;not salaries reported by any employer.
+          </p>
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 text-xs">
+            <div>
+              <span class="font-bold text-slate-900">1. Hybrid Mid-Career Estimate:</span>
+              <code class="block mt-1 px-2 py-1 bg-slate-900 text-teal-300 rounded-md font-mono text-[11px]">
+                round((0.65 &times; Software_Mean + 0.35 &times; Mechanical_Mean) &times; 1.06)
+              </code>
+              <p class="mt-1 text-slate-500">Models a 65% software / 35% mechanical role blend plus a 6% mid-career / graduate-degree premium.</p>
+            </div>
+            <div>
+              <span class="font-bold text-slate-900">2. COL-Adjusted Real Salary:</span>
+              <code class="block mt-1 px-2 py-1 bg-slate-900 text-emerald-300 rounded-md font-mono text-[11px]">
+                round(Hybrid_Estimate / (BEA_RPP / 100))
+              </code>
+              <p class="mt-1 text-slate-500">Normalizes purchasing power into national-average dollars (U.S. average RPP = 100).</p>
+            </div>
+          </div>
+          <p class="text-xs text-slate-500">
+            <strong>Sources:</strong> U.S. Bureau of Labor Statistics (BLS) OEWS May 2025 / latest state wage estimates for Software Developers and Mechanical Engineers; U.S. Bureau of Economic Analysis (BEA) Regional Price Parities (RPP).
+          </p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Compact Footer -->
+  <footer class="bg-slate-900 text-slate-400 border-t border-slate-800 px-4 sm:px-6 py-2 text-[11px] flex flex-col sm:flex-row items-center justify-between gap-1 shrink-0">
+    <span>Model: 65% Software / 35% Mechanical blend &times; 1.06 mid-career premium. Modeled estimates, not employer-reported pay.</span>
+    <span class="text-slate-300 font-medium">Sources: BLS OEWS (May 2025) &amp; BEA Regional Price Parities (RPP)</span>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. State-Level Dataset (BLS OEWS May 2025 + BEA RPP)
+    // =========================================================================
+    const rawStateData = [
+      { name: "Alabama", sw: 122840, me: 109330, rpp: 88.8 },
+      { name: "Alaska", sw: 135800, me: 126160, rpp: 102.4 },
+      { name: "Arizona", sw: 136200, me: 107220, rpp: 100.7 },
+      { name: "Arkansas", sw: 104500, me: 88340, rpp: 86.9 },
+      { name: "California", sw: 186770, me: 136660, rpp: 110.7 },
+      { name: "Colorado", sw: 150940, me: 124410, rpp: 103.1 },
+      { name: "Connecticut", sw: 141260, me: 111530, rpp: 103.6 },
+      { name: "Delaware", sw: 138110, me: 117710, rpp: 99.8 },
+      { name: "District of Columbia", sw: 144430, me: 138500, rpp: 109.9 },
+      { name: "Florida", sw: 137010, me: 105800, rpp: 103.4 },
+      { name: "Georgia", sw: 133500, me: 109650, rpp: 96.3 },
+      { name: "Hawaii", sw: 128900, me: 103410, rpp: 110.0 },
+      { name: "Idaho", sw: 128400, me: 98430, rpp: 95.5 },
+      { name: "Illinois", sw: 136540, me: 111380, rpp: 100.0 },
+      { name: "Indiana", sw: 112800, me: 104670, rpp: 93.3 },
+      { name: "Iowa", sw: 118780, me: 99230, rpp: 87.8 },
+      { name: "Kansas", sw: 116560, me: 97840, rpp: 90.1 },
+      { name: "Kentucky", sw: 117900, me: 103320, rpp: 90.2 },
+      { name: "Louisiana", sw: 122400, me: 120520, rpp: 88.2 },
+      { name: "Maine", sw: 121800, me: 107220, rpp: 97.0 },
+      { name: "Maryland", sw: 151560, me: 125850, rpp: 105.0 },
+      { name: "Massachusetts", sw: 161730, me: 121430, rpp: 105.8 },
+      { name: "Michigan", sw: 122720, me: 112320, rpp: 96.2 },
+      { name: "Minnesota", sw: 126900, me: 106060, rpp: 98.6 },
+      { name: "Mississippi", sw: 93400, me: 100690, rpp: 87.0 },
+      { name: "Missouri", sw: 118900, me: 101340, rpp: 90.8 },
+      { name: "Montana", sw: 124500, me: 98660, rpp: 94.6 },
+      { name: "Nebraska", sw: 119800, me: 96820, rpp: 90.1 },
+      { name: "Nevada", sw: 137350, me: 110180, rpp: 100.0 },
+      { name: "New Hampshire", sw: 144530, me: 110940, rpp: 104.2 },
+      { name: "New Jersey", sw: 143800, me: 116640, rpp: 108.8 },
+      { name: "New Mexico", sw: 125400, me: 152430, rpp: 92.2 },
+      { name: "New York", sw: 163820, me: 110270, rpp: 107.9 },
+      { name: "North Carolina", sw: 136940, me: 107350, rpp: 94.3 },
+      { name: "North Dakota", sw: 107800, me: 96400, rpp: 89.0 },
+      { name: "Ohio", sw: 120500, me: 101320, rpp: 92.8 },
+      { name: "Oklahoma", sw: 118510, me: 105410, rpp: 87.8 },
+      { name: "Oregon", sw: 149060, me: 115090, rpp: 103.4 },
+      { name: "Pennsylvania", sw: 126800, me: 103740, rpp: 97.6 },
+      { name: "Rhode Island", sw: 131200, me: 124290, rpp: 102.3 },
+      { name: "South Carolina", sw: 123900, me: 113690, rpp: 93.7 },
+      { name: "South Dakota", sw: 98500, me: 95080, rpp: 88.6 },
+      { name: "Tennessee", sw: 122600, me: 104790, rpp: 91.9 },
+      { name: "Texas", sw: 136450, me: 121510, rpp: 97.1 },
+      { name: "Utah", sw: 131800, me: 107410, rpp: 98.9 },
+      { name: "Vermont", sw: 136800, me: 112260, rpp: 98.0 },
+      { name: "Virginia", sw: 146340, me: 114770, rpp: 101.1 },
+      { name: "Washington", sw: 171040, me: 121370, rpp: 107.0 },
+      { name: "West Virginia", sw: 118410, me: 101310, rpp: 89.5 },
+      { name: "Wisconsin", sw: 122620, me: 96750, rpp: 94.1 },
+      { name: "Wyoming", sw: 124900, me: 117060, rpp: 92.7 }
+    ];
+
+    // Dynamically calculate hybrid and COL-adjusted salaries
+    const enrichedData = rawStateData.map(d => {
+      const hybrid = Math.round((0.65 * d.sw + 0.35 * d.me) * 1.06);
+      const colAdjusted = Math.round(hybrid / (d.rpp / 100));
+      return {
+        ...d,
+        hybrid,
+        colAdjusted,
+        ranks: {}
+      };
+    });
+
+    // Compute rankings (#1 to #51) for each metric
+    const metricKeys = ["hybrid", "colAdjusted", "sw", "me"];
+    metricKeys.forEach(key => {
+      const sorted = [...enrichedData].sort((a, b) => b[key] - a[key]);
+      sorted.forEach((item, idx) => {
+        item.ranks[key] = idx + 1;
+      });
+    });
+
+    // Fast lookup map by state name
+    const stateByName = new Map(enrichedData.map(d => [d.name, d]));
+
+    // =========================================================================
+    // 2. Configuration, Palette & State
+    // =========================================================================
+    const metricConfig = {
+      hybrid: {
+        label: "Hybrid Mech + Software",
+        shortLabel: "Hybrid Est.",
+        breaks: [105000, 118000, 126000, 134000, 144000, 154000, 165000]
+      },
+      colAdjusted: {
+        label: "COL-Adjusted (Real $)",
+        shortLabel: "Real $",
+        breaks: [115000, 126000, 132000, 138000, 144000, 150000, 156000]
+      },
+      sw: {
+        label: "Software Track (BLS)",
+        shortLabel: "Software",
+        breaks: [100000, 118000, 125000, 134000, 142000, 152000, 165000]
+      },
+      me: {
+        label: "Mechanical Track (BLS)",
+        shortLabel: "Mechanical",
+        breaks: [92000, 100000, 106000, 112000, 118000, 125000, 135000]
+      }
+    };
+
+    // 7-class YlGnBu (Yellow-Green -> Teal -> Deep Navy) sequential palette
+    const palette = [
+      "#edf8b1",
+      "#c7e9b4",
+      "#7fcdbb",
+      "#41b6c4",
+      "#1d91c0",
+      "#225ea8",
+      "#0c2c84"
+    ];
+
+    let currentMetric = "hybrid";
+    let currentOpacity = 0.72;
+    let geoJsonLayer = null;
+    const layerByStateName = new Map();
+
+    // Format USD currency
+    function formatUSD(val) {
+      return new Intl.NumberFormat("en-US", {
+        style: "currency",
+        currency: "USD",
+        maximumFractionDigits: 0
+      }).format(val);
+    }
+
+    // Return fill color for a given metric value
+    function getColor(value, metric) {
+      if (value == null) return "#64748b";
+      const breaks = metricConfig[metric].breaks;
+      for (let i = breaks.length - 1; i >= 0; i--) {
+        if (value >= breaks[i]) return palette[i];
+      }
+      return palette[0];
+    }
+
+    // =========================================================================
+    // 3. Initialize Leaflet Map & OpenStreetMap Tiles
+    // =========================================================================
+    const map = L.map("map", {
+      center: [39.5, -98.35],
+      zoom: 4,
+      minZoom: 3,
+      maxZoom: 12,
+      zoomControl: true
+    });
+
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors'
+    }).addTo(map);
+
+    // =========================================================================
+    // 4. Styling, Popups, Info Card & Legend
+    // =========================================================================
+    function styleFeature(feature) {
+      const info = stateByName.get(feature.properties.name);
+      const val = info ? info[currentMetric] : null;
+      return {
+        fillColor: getColor(val, currentMetric),
+        weight: 1.2,
+        opacity: 0.9,
+        color: "#ffffff",
+        fillOpacity: info ? currentOpacity : 0.15
+      };
+    }
+
+    function buildPopupHtml(info) {
+      const cfg = metricConfig[currentMetric];
+      const rank = info.ranks[currentMetric];
+      return `
+        <div class="font-sans">
+          <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2">
+            <div>
+              <div class="text-sm font-bold leading-tight">${info.name}</div>
+              <div class="text-[11px] text-teal-300 font-medium mt-0.5">${cfg.label}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 text-xs font-bold">
+              #${rank}
+            </span>
+          </div>
+          <div class="p-3.5 bg-white space-y-2 text-xs">
+            <div class="flex items-baseline justify-between bg-slate-50 px-2.5 py-2 rounded-lg border border-slate-200/80">
+              <span class="text-slate-500 font-medium">Active Metric</span>
+              <span class="text-base font-extrabold text-slate-900">${formatUSD(info[currentMetric])}</span>
+            </div>
+            <div class="space-y-1.5 pt-0.5">
+              <div class="flex justify-between">
+                <span class="text-slate-500">Hybrid Mech + Software</span>
+                <span class="font-semibold text-slate-800">${formatUSD(info.hybrid)}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">COL-Adjusted Real $</span>
+                <span class="font-semibold text-emerald-700">${formatUSD(info.colAdjusted)}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">BLS Software Mean</span>
+                <span class="font-medium text-slate-700">${formatUSD(info.sw)}</span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-slate-500">BLS Mechanical Mean</span>
+                <span class="font-medium text-slate-700">${formatUSD(info.me)}</span>
+              </div>
+              <div class="flex justify-between pt-1.5 border-t border-slate-100">
+                <span class="text-slate-500">BEA Cost-of-Living (RPP)</span>
+                <span class="font-semibold text-slate-800">${info.rpp.toFixed(1)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function updateInfoCard(info) {
+      const placeholder = document.getElementById("info-placeholder");
+      const content = document.getElementById("info-content");
+
+      if (!info) {
+        placeholder.classList.remove("hidden");
+        content.classList.add("hidden");
+        return;
+      }
+
+      placeholder.classList.add("hidden");
+      content.classList.remove("hidden");
+
+      const cfg = metricConfig[currentMetric];
+      document.getElementById("info-name").textContent = info.name;
+      document.getElementById("info-metric-label").textContent = cfg.label;
+      document.getElementById("info-rank").textContent = `#${info.ranks[currentMetric]}`;
+      document.getElementById("info-primary").textContent = formatUSD(info[currentMetric]);
+      document.getElementById("info-hybrid").textContent = formatUSD(info.hybrid);
+      document.getElementById("info-col").textContent = formatUSD(info.colAdjusted);
+      document.getElementById("info-sw").textContent = formatUSD(info.sw);
+      document.getElementById("info-me").textContent = formatUSD(info.me);
+      document.getElementById("info-rpp").textContent = `${info.rpp.toFixed(1)} (US=100)`;
+    }
+
+    function updateLegend() {
+      const titleEl = document.getElementById("legend-title");
+      const itemsEl = document.getElementById("legend-items");
+      const cfg = metricConfig[currentMetric];
+      const breaks = cfg.breaks;
+
+      titleEl.textContent = cfg.label;
+      itemsEl.innerHTML = "";
+
+      for (let i = 0; i < breaks.length; i++) {
+        const from = breaks[i];
+        const to = breaks[i + 1];
+        const label = to
+          ? `${formatUSD(from)} – ${formatUSD(to)}`
+          : `${formatUSD(from)}+`;
+
+        const row = document.createElement("div");
+        row.className = "flex items-center gap-2";
+        row.innerHTML = `
+          <span class="inline-block w-4 h-4 rounded-sm border border-black/15 shrink-0" style="background-color: ${palette[i]}; opacity: ${Math.max(currentOpacity, 0.35)};"></span>
+          <span class="text-slate-700 font-medium">${label}</span>
+        `;
+        itemsEl.appendChild(row);
+      }
+    }
+
+    // Hover & Click handlers
+    function highlightFeature(e) {
+      const layer = e.target;
+      const info = stateByName.get(layer.feature.properties.name);
+
+      layer.setStyle({
+        weight: 3,
+        color: "#fbbf24", // crisp amber highlight
+        fillOpacity: Math.min(currentOpacity + 0.16, 0.96)
+      });
+
+      if (!L.Browser.ie && !L.Browser.opera && !L.Browser.edge) {
+        layer.bringToFront();
+      }
+      updateInfoCard(info);
+    }
+
+    function resetHighlight(e) {
+      if (geoJsonLayer) {
+        geoJsonLayer.resetStyle(e.target);
+      }
+      updateInfoCard(null);
+    }
+
+    function onStateClick(e) {
+      const layer = e.target;
+      const info = stateByName.get(layer.feature.properties.name);
+      map.fitBounds(layer.getBounds(), { padding: [40, 40], maxZoom: 7 });
+      if (info) {
+        layer.setPopupContent(buildPopupHtml(info));
+        layer.openPopup();
+      }
+    }
+
+    function onEachFeature(feature, layer) {
+      const name = feature.properties.name;
+      const info = stateByName.get(name);
+      layerByStateName.set(name, layer);
+
+      if (info) {
+        layer.bindPopup(buildPopupHtml(info), { maxWidth: 280 });
+      }
+
+      layer.on({
+        mouseover: highlightFeature,
+        mouseout: resetHighlight,
+        click: onStateClick
+      });
+    }
+
+    // =========================================================================
+    // 5. Fetch GeoJSON Boundaries
+    // =========================================================================
+    async function loadGeoJson() {
+      const loadingEl = document.getElementById("loading-overlay");
+      const errorBanner = document.getElementById("error-banner");
+      const errorMessage = document.getElementById("error-message");
+
+      try {
+        const url = "https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json";
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status} while loading U.S. state GeoJSON.`);
+        }
+        const geojson = await response.json();
+
+        // Keep only the 50 states + District of Columbia in our dataset
+        geojson.features = geojson.features.filter(f => stateByName.has(f.properties.name));
+
+        geoJsonLayer = L.geoJSON(geojson, {
+          style: styleFeature,
+          onEachFeature: onEachFeature
+        }).addTo(map);
+
+        updateLegend();
+        renderRankingsList();
+        loadingEl.classList.add("hidden");
+      } catch (err) {
+        console.error("Failed to load GeoJSON:", err);
+        loadingEl.classList.add("hidden");
+        errorMessage.textContent = err.message || "Could not retrieve state boundary polygons.";
+        errorBanner.classList.remove("hidden");
+      }
+    }
+
+    // =========================================================================
+    // 6. Rankings Drawer & Search
+    // =========================================================================
+    const drawer = document.getElementById("rankings-drawer");
+    const searchInput = document.getElementById("state-search");
+    const sortSelect = document.getElementById("sort-select");
+    const rankingsListEl = document.getElementById("rankings-list");
+
+    function toggleDrawer(forceOpen) {
+      const isClosed = drawer.classList.contains("-translate-x-full");
+      const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : isClosed;
+      if (shouldOpen) {
+        drawer.classList.remove("-translate-x-full");
+      } else {
+        drawer.classList.add("-translate-x-full");
+      }
+    }
+
+    function renderRankingsList() {
+      const query = searchInput.value.trim().toLowerCase();
+      const sortKey = sortSelect.value;
+
+      const filtered = enrichedData
+        .filter(d => d.name.toLowerCase().includes(query))
+        .sort((a, b) => b[sortKey] - a[sortKey]);
+
+      rankingsListEl.innerHTML = "";
+
+      if (filtered.length === 0) {
+        rankingsListEl.innerHTML = `
+          <div class="p-6 text-center text-xs text-slate-500">
+            No states match "<strong>${query}</strong>".
+          </div>
+        `;
+        return;
+      }
+
+      filtered.forEach(item => {
+        const rank = item.ranks[sortKey];
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "w-full text-left px-4 py-2.5 hover:bg-teal-50/70 transition-colors flex items-center justify-between gap-3 group";
+        btn.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-7 text-xs font-bold text-slate-400 group-hover:text-teal-700 shrink-0">#${rank}</span>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-slate-900 truncate group-hover:text-teal-900">${item.name}</div>
+              <div class="text-[11px] text-slate-500">RPP ${item.rpp.toFixed(1)} &middot; SW ${formatUSD(item.sw)}</div>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-xs font-bold text-slate-900">${formatUSD(item[sortKey])}</div>
+            <div class="text-[10px] font-medium text-slate-400">${metricConfig[sortKey].shortLabel}</div>
+          </div>
+        `;
+
+        btn.addEventListener("click", () => {
+          const layer = layerByStateName.get(item.name);
+          if (layer) {
+            map.fitBounds(layer.getBounds(), { padding: [50, 50], maxZoom: 6 });
+            layer.setPopupContent(buildPopupHtml(item));
+            layer.openPopup();
+            updateInfoCard(item);
+            if (window.innerWidth < 1024) {
+              toggleDrawer(false);
+            }
+          }
+        });
+
+        rankingsListEl.appendChild(btn);
+      });
+    }
+
+    searchInput.addEventListener("input", renderRankingsList);
+    sortSelect.addEventListener("change", renderRankingsList);
+
+    document.getElementById("btn-toggle-drawer").addEventListener("click", () => toggleDrawer());
+    document.getElementById("btn-toggle-drawer-mobile").addEventListener("click", () => toggleDrawer());
+    document.getElementById("btn-close-drawer").addEventListener("click", () => toggleDrawer(false));
+
+    // =========================================================================
+    // 7. Metric Switcher, Opacity, Quick Views & Methodology Modal
+    // =========================================================================
+    const metricButtons = document.querySelectorAll(".metric-btn");
+    metricButtons.forEach(btn => {
+      btn.addEventListener("click", () => {
+        const nextMetric = btn.getAttribute("data-metric");
+        if (nextMetric === currentMetric) return;
+        currentMetric = nextMetric;
+
+        // Update button styles
+        metricButtons.forEach(b => {
+          const isActive = b.getAttribute("data-metric") === currentMetric;
+          b.setAttribute("aria-pressed", String(isActive));
+          if (isActive) {
+            b.className = "metric-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 bg-teal-500 text-slate-950 shadow-sm";
+          } else {
+            b.className = "metric-btn px-3 py-1.5 text-xs font-semibold rounded-lg transition-all duration-150 text-slate-300 hover:text-white hover:bg-slate-800";
+          }
+        });
+
+        // Sync rankings sort dropdown with active metric
+        sortSelect.value = currentMetric;
+        renderRankingsList();
+
+        // Restyle map & refresh open popups
+        if (geoJsonLayer) {
+          geoJsonLayer.setStyle(styleFeature);
+          geoJsonLayer.eachLayer(layer => {
+            const info = stateByName.get(layer.feature.properties.name);
+            if (info && layer.isPopupOpen()) {
+              layer.setPopupContent(buildPopupHtml(info));
+            }
+          });
+        }
+        updateLegend();
+      });
+    });
+
+    // Opacity slider
+    const opacitySlider = document.getElementById("opacity-slider");
+    const opacityValueEl = document.getElementById("opacity-value");
+    opacitySlider.addEventListener("input", e => {
+      const pct = parseInt(e.target.value, 10);
+      currentOpacity = pct / 100;
+      opacityValueEl.textContent = `${pct}%`;
+      if (geoJsonLayer) {
+        geoJsonLayer.setStyle(styleFeature);
+      }
+      updateLegend();
+    });
+
+    // Quick-view buttons
+    document.getElementById("view-us").addEventListener("click", () => {
+      map.flyTo([39.5, -98.35], 4, { duration: 0.9 });
+    });
+    document.getElementById("view-ak").addEventListener("click", () => {
+      map.flyTo([64.2, -152.5], 4, { duration: 0.9 });
+    });
+    document.getElementById("view-hi").addEventListener("click", () => {
+      map.flyTo([20.6, -157.5], 6, { duration: 0.9 });
+    });
+
+    // Methodology modal
+    const methodologyModal = document.getElementById("methodology-modal");
+    const openMethodology = () => methodologyModal.classList.remove("hidden");
+    const closeMethodology = () => methodologyModal.classList.add("hidden");
+
+    document.getElementById("btn-methodology").addEventListener("click", openMethodology);
+    document.getElementById("btn-methodology-mobile").addEventListener("click", openMethodology);
+    document.getElementById("btn-close-methodology").addEventListener("click", closeMethodology);
+    methodologyModal.addEventListener("click", e => {
+      if (e.target === methodologyModal) closeMethodology();
+    });
+
+    // Start loading GeoJSON on window load
+    window.addEventListener("load", () => {
+      loadGeoJson();
+    });
+  </script>
+<!-- Back to infographics home -->
+<a href="../index.html" id="home-link" title="All infographics" style="position:fixed;left:50%;transform:translateX(-50%);bottom:80px;z-index:10000;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9999px;background:rgba(15,23,42,.88);color:#fff;font:600 12px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25);backdrop-filter:blur(4px)">&larr; All infographics</a>
+</body>
+</html>

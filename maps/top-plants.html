@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>U.S. Top 10 Manufacturing Plants by State</title>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Leaflet.js CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <!-- Leaflet.markercluster CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        /* Custom sleek scrollbars */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background-color: #94a3b8;
+        }
+
+        /* Custom Plant Marker Styling */
+        .plant-marker-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .plant-marker-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.4);
+            transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s ease;
+            cursor: pointer;
+        }
+        .plant-marker-dot:hover,
+        .plant-marker-dot.active {
+            transform: scale(1.45);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.55);
+            z-index: 1000 !important;
+        }
+
+        /* Custom Industrial Dark Cluster Icons */
+        .custom-cluster-icon {
+            background: transparent;
+        }
+        .cluster-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-weight: 800;
+            font-family: 'Inter', sans-serif;
+            border: 3px solid #f59e0b;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.45), 0 0 0 3px rgba(245, 158, 11, 0.22);
+            transition: transform 0.15s ease;
+        }
+        .cluster-badge:hover {
+            transform: scale(1.08);
+        }
+        .cluster-sm { width: 34px; height: 34px; font-size: 12px; }
+        .cluster-md { width: 42px; height: 42px; font-size: 13px; border-color: #3b82f6; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.45), 0 0 0 3px rgba(59, 130, 246, 0.25); }
+        .cluster-lg { width: 50px; height: 50px; font-size: 14px; border-color: #f59e0b; background-color: #1e293b; }
+
+        /* Custom Leaflet Popup Styling */
+        .leaflet-popup-content-wrapper {
+            border-radius: 14px !important;
+            padding: 0 !important;
+            overflow: hidden;
+            box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.28), 0 4px 12px -2px rgba(15, 23, 42, 0.14) !important;
+            border: 1px solid #e2e8f0;
+        }
+        .leaflet-popup-content {
+            margin: 0 !important;
+            width: 300px !important;
+            font-family: 'Inter', sans-serif !important;
+        }
+        .leaflet-popup-tip {
+            background: #ffffff !important;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+        }
+        .leaflet-container a.leaflet-popup-close-button {
+            top: 10px !important;
+            right: 10px !important;
+            color: #64748b !important;
+            font-size: 18px !important;
+            width: 24px !important;
+            height: 24px !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            transition: background-color 0.15s, color 0.15s;
+        }
+        .leaflet-container a.leaflet-popup-close-button:hover {
+            background-color: #f1f5f9;
+            color: #0f172a !important;
+        }
+
+        /* Style Leaflet Layer Control */
+        .leaflet-control-layers {
+            border-radius: 12px !important;
+            border: 1px solid #e2e8f0 !important;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.15) !important;
+            font-family: 'Inter', sans-serif !important;
+            font-size: 12px !important;
+            color: #1e293b !important;
+        }
+        .leaflet-control-layers-expanded {
+            padding: 8px 12px !important;
+        }
+        .leaflet-top.leaflet-left {
+            margin-top: 12px;
+            margin-left: 12px;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 h-screen w-screen flex overflow-hidden">
+
+    <!-- Left Sidebar Panel (Collapsible Drawer on Mobile) -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-[500] w-[90vw] max-w-[430px] md:w-[410px] lg:w-[440px] bg-white border-r border-slate-200 flex flex-col h-screen shrink-0 transition-transform duration-300 -translate-x-full md:translate-x-0 shadow-2xl md:shadow-none">
+
+        <!-- Industrial Dark Slate Header with Amber & Blue Accents -->
+        <div class="bg-slate-900 text-white border-b-4 border-amber-500 p-4 sm:p-5 shrink-0">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 flex items-center justify-center shadow-md shrink-0">
+                        <!-- Factory Icon -->
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>
+                            <path d="M17 18h1"/><path d="M12 18h1"/><path d="M7 18h1"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight text-white">U.S. Top 10 Manufacturing Plants</h1>
+                        <p class="text-[11px] text-slate-400 font-medium mt-0.5">500 Major Facilities Ranked #1–#10 Across All 50 States</p>
+                    </div>
+                </div>
+                <!-- Close Drawer Button (Mobile Only) -->
+                <button id="close-sidebar-btn" class="md:hidden p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors" aria-label="Close sidebar">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Summary Stats Bar -->
+            <div class="grid grid-cols-3 gap-2 mt-4">
+                <div class="bg-slate-800/90 border border-slate-700/80 rounded-xl p-2 text-center">
+                    <div id="stat-plants" class="text-base sm:text-lg font-extrabold text-amber-400 leading-none">500</div>
+                    <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mt-1">Plants</div>
+                </div>
+                <div class="bg-slate-800/90 border border-slate-700/80 rounded-xl p-2 text-center">
+                    <div id="stat-states" class="text-base sm:text-lg font-extrabold text-blue-400 leading-none">50</div>
+                    <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mt-1">States</div>
+                </div>
+                <div class="bg-slate-800/90 border border-slate-700/80 rounded-xl p-2 text-center flex flex-col justify-center">
+                    <div id="stat-top-sector" class="text-[11px] font-bold text-white leading-tight truncate px-1">Aerospace</div>
+                    <div class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider mt-1">Top Sector</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Controls: State Selector, Search Bar, Sector Pills -->
+        <div class="p-4 border-b border-slate-200 bg-slate-50/90 space-y-3 shrink-0">
+            <!-- State Selector Dropdown & Reset Filters -->
+            <div class="flex items-center gap-2">
+                <div class="relative flex-1">
+                    <select id="state-select" class="w-full appearance-none pl-3.5 pr-9 py-2.5 text-xs sm:text-sm font-semibold text-slate-800 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 shadow-sm cursor-pointer">
+                        <option value="ALL">All 50 States (500 Plants)</option>
+                        <!-- States populated dynamically -->
+                    </select>
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+                <button id="reset-filters-btn" class="px-3 py-2.5 rounded-xl bg-slate-200/80 hover:bg-slate-300/80 text-slate-700 text-xs font-bold transition-colors shrink-0 cursor-pointer" title="Reset all filters">
+                    Reset
+                </button>
+            </div>
+
+            <!-- Live Search Bar -->
+            <div class="relative">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input
+                    type="text"
+                    id="search-input"
+                    placeholder="Search plant, company, city, state, or product..."
+                    class="w-full pl-10 pr-9 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all placeholder:text-slate-400 shadow-sm"
+                >
+                <button id="clear-search-btn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 rounded-md" title="Clear search">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Sector Filter Pills -->
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Filter by Sector</span>
+                    <span id="sector-hint" class="text-[10px] text-slate-400 font-medium">Click to isolate</span>
+                </div>
+                <div id="sector-pills" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto custom-scrollbar pr-1">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Scrollable Plant List -->
+        <div id="plant-list" class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2 bg-slate-100/70">
+            <!-- Populated via JS -->
+        </div>
+    </aside>
+
+    <!-- Mobile Backdrop Overlay -->
+    <div id="mobile-backdrop" class="fixed inset-0 bg-slate-950/40 backdrop-blur-[1px] z-[450] hidden md:hidden transition-opacity"></div>
+
+    <!-- Full-Height Interactive Map Container -->
+    <main class="relative flex-1 h-full w-full bg-slate-200">
+        <div id="map" class="w-full h-full z-10"></div>
+
+        <!-- Mobile Floating Toggle Button -->
+        <button id="mobile-toggle-btn" class="md:hidden fixed top-3 left-3 z-[400] flex items-center gap-2 px-3.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-lg border border-slate-700 transition-all active:scale-95">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <span>States &amp; Plants</span>
+            <span id="mobile-count-badge" class="px-1.5 py-0.5 rounded-md bg-amber-500 text-slate-950 text-[10px] font-extrabold">500</span>
+        </button>
+
+        <!-- Floating Navigation Controls (Reset View + AK / HI Quick Jump) -->
+        <div class="absolute top-3 right-3 z-[400] flex flex-wrap items-center justify-end gap-1.5">
+            <button id="jump-ak-btn" class="px-2.5 py-2 bg-slate-900/90 hover:bg-slate-800 text-amber-400 text-xs font-bold rounded-xl shadow-md border border-slate-700 transition-all active:scale-95 cursor-pointer" title="Jump to Alaska">
+                AK
+            </button>
+            <button id="jump-hi-btn" class="px-2.5 py-2 bg-slate-900/90 hover:bg-slate-800 text-blue-400 text-xs font-bold rounded-xl shadow-md border border-slate-700 transition-all active:scale-95 cursor-pointer" title="Jump to Hawaii">
+                HI
+            </button>
+            <button id="reset-view-btn" class="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold rounded-xl shadow-md border border-slate-200/90 transition-all active:scale-95 cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                Reset View
+            </button>
+        </div>
+    </main>
+
+    <script>
+        // ============================================================
+        // 1. STATE METADATA & SECTOR DEFINITIONS
+        // ============================================================
+        const STATE_NAMES = {
+            AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California",
+            CO: "Colorado", CT: "Connecticut", DE: "Delaware", FL: "Florida", GA: "Georgia",
+            HI: "Hawaii", ID: "Idaho", IL: "Illinois", IN: "Indiana", IA: "Iowa",
+            KS: "Kansas", KY: "Kentucky", LA: "Louisiana", ME: "Maine", MD: "Maryland",
+            MA: "Massachusetts", MI: "Michigan", MN: "Minnesota", MS: "Mississippi", MO: "Missouri",
+            MT: "Montana", NE: "Nebraska", NV: "Nevada", NH: "New Hampshire", NJ: "New Jersey",
+            NM: "New Mexico", NY: "New York", NC: "North Carolina", ND: "North Dakota", OH: "Ohio",
+            OK: "Oklahoma", OR: "Oregon", PA: "Pennsylvania", RI: "Rhode Island", SC: "South Carolina",
+            SD: "South Dakota", TN: "Tennessee", TX: "Texas", UT: "Utah", VT: "Vermont",
+            VA: "Virginia", WA: "Washington", WV: "West Virginia", WI: "Wisconsin", WY: "Wyoming"
+        };
+
+        const SECTORS = [
+            { name: "Aerospace & Defense",          color: "#2563eb" }, // 0
+            { name: "Automotive & EV",              color: "#dc2626" }, // 1
+            { name: "Semiconductors & Tech",        color: "#7c3aed" }, // 2
+            { name: "Pharma & Biotech",             color: "#059669" }, // 3
+            { name: "Heavy Machinery & Industrial", color: "#d97706" }, // 4
+            { name: "Food & Beverage",              color: "#ea580c" }, // 5
+            { name: "Chemicals & Refining",         color: "#0891b2" }, // 6
+            { name: "Metals & Materials",           color: "#475569" }, // 7
+            { name: "Shipbuilding & Marine",        color: "#0284c7" }, // 8
+            { name: "Consumer & Packaging",         color: "#db2777" }  // 9
+        ];
+
+        // ============================================================
+        // 2. COMPLETE 50-STATE DATASET (500 REAL MANUFACTURING PLANTS)
+        // Format: [state, rank, name, company, city, lat, lng, sectorIdx, employees, products]
+        // ============================================================
+        const RAW_PLANTS = [
+            // ALABAMA (AL)
+            ["AL",1,"Mercedes-Benz U.S. International","Mercedes-Benz","Vance",33.1869,-87.2602,1,"~6,300","GLE, GLS, EQE SUV, EQS SUV"],
+            ["AL",2,"Honda Alabama Auto Plant","Honda","Lincoln",33.6126,-86.1436,1,"~4,500","Odyssey, Pilot, Passport, Ridgeline"],
+            ["AL",3,"Hyundai Motor Manufacturing Alabama","Hyundai","Montgomery",32.2839,-86.3422,1,"~4,200","Santa Fe, Tucson, Santa Cruz, Genesis GV70"],
+            ["AL",4,"Mazda Toyota Manufacturing USA","Mazda / Toyota","Madison",34.7259,-86.8091,1,"~4,000","Corolla Cross, Mazda CX-50"],
+            ["AL",5,"Austal USA Mobile Shipyard","Austal","Mobile",30.6954,-88.0309,8,"~3,800","U.S. Navy & Coast Guard Vessels"],
+            ["AL",6,"Boeing Huntsville Operations","Boeing","Huntsville",34.6750,-86.6780,0,"~3,000","SLS Core Stage, Missile Defense Systems"],
+            ["AL",7,"Airbus U.S. Manufacturing Facility","Airbus","Mobile",30.6268,-88.0681,0,"~2,200","A320 & A220 Commercial Aircraft"],
+            ["AL",8,"Toyota Motor Manufacturing Alabama","Toyota","Huntsville",34.8194,-86.5786,1,"~2,000","4-Cylinder, V6 & V8 Engines"],
+            ["AL",9,"Nucor Steel Decatur","Nucor","Decatur",34.6331,-87.0581,7,"~1,200","Hot-Rolled & Cold-Rolled Sheet Steel"],
+            ["AL",10,"Blue Origin Engine Factory","Blue Origin","Huntsville",34.7251,-86.6989,0,"~1,100","BE-4 & BE-3U Rocket Engines"],
+
+            // ALASKA (AK)
+            ["AK",1,"Trident Seafoods Akutan Plant","Trident Seafoods","Akutan",54.1356,-165.7731,5,"~1,400","Pollock Fillets, Surimi, Fishmeal"],
+            ["AK",2,"UniSea Dutch Harbor Processing","UniSea","Unalaska",53.8898,-166.5422,5,"~1,100","Pollock, King Crab, Pacific Cod"],
+            ["AK",3,"Westward Seafoods Processing","Westward Seafoods","Unalaska",53.8736,-166.5514,5,"~850","Pollock, Crab, Cod Seafood Products"],
+            ["AK",4,"Peter Pan Seafoods King Cove","Peter Pan Seafoods","King Cove",55.0611,-162.3094,5,"~650","Salmon, Crab, Halibut Processing"],
+            ["AK",5,"Marathon Kenai Refinery","Marathon Petroleum","Nikiski",60.6805,-151.3752,6,"~400","Jet Fuel, Gasoline, Diesel, Asphalt"],
+            ["AK",6,"Silver Bay Seafoods Naknek","Silver Bay Seafoods","Naknek",58.7283,-157.0139,5,"~550","Wild Bristol Bay Sockeye Salmon"],
+            ["AK",7,"OBI Seafoods Kodiak Plant","OBI Seafoods","Kodiak",57.7900,-152.4072,5,"~450","Canned & Frozen Alaskan Salmon, Halibut"],
+            ["AK",8,"Vigor Ketchikan Shipyard","Vigor Industrial","Ketchikan",55.3490,-131.6730,8,"~300","Ferries, Tugs & Commercial Vessel Construction"],
+            ["AK",9,"Petro Star North Pole Refinery","Petro Star","North Pole",64.7511,-147.3494,6,"~220","Aviation Jet Fuel, Heating Oil, Diesel"],
+            ["AK",10,"Alaskan Brewing Company","Alaskan Brewing","Juneau",58.3561,-134.4875,5,"~180","Craft Beer & Malt Beverages"],
+
+            // ARIZONA (AZ)
+            ["AZ",1,"Intel Ocotillo Campus (Fabs 12/32/42/52/62)","Intel","Chandler",33.2439,-111.8819,2,"~12,000","Advanced Microprocessors & Logic Wafers"],
+            ["AZ",2,"Raytheon Missiles & Defense Tucson","RTX (Raytheon)","Tucson",32.1145,-110.9410,0,"~11,500","AMRAAM, Tomahawk, SM-3 & Patriot Missiles"],
+            ["AZ",3,"Honeywell Aerospace Phoenix","Honeywell","Phoenix",33.4352,-111.9950,0,"~6,500","Turbine Engines, APUs, Avionics"],
+            ["AZ",4,"Boeing Mesa Apache Factory","Boeing","Mesa",33.4581,-111.7222,0,"~4,600","AH-64 Apache Attack Helicopters"],
+            ["AZ",5,"TSMC Arizona Fab 21","TSMC","Phoenix",33.7825,-112.1558,2,"~4,500","4nm & 3nm Semiconductor Wafers"],
+            ["AZ",6,"Northrop Grumman Chandler","Northrop Grumman","Chandler",33.3062,-111.8980,0,"~3,200","Launch Vehicles, Satellites, Defense Systems"],
+            ["AZ",7,"Lucid AMP-1 Factory","Lucid Motors","Casa Grande",32.8529,-111.7876,1,"~2,800","Lucid Air & Lucid Gravity EVs"],
+            ["AZ",8,"Microchip Technology Tempe","Microchip","Tempe",33.3081,-111.8742,2,"~2,200","Microcontrollers & Analog Semiconductors"],
+            ["AZ",9,"W. L. Gore & Associates Flagstaff","W. L. Gore","Flagstaff",35.1820,-111.6513,3,"~2,100","Medical Implants, Stents & PTFE Devices"],
+            ["AZ",10,"NXP Semiconductors Chandler","NXP","Chandler",33.3210,-111.9120,2,"~1,800","RF & Automotive Semiconductors"],
+
+            // ARKANSAS (AR)
+            ["AR",1,"Tyson Foods Springdale Complex","Tyson Foods","Springdale",36.1867,-94.1288,5,"~4,200","Poultry & Prepared Food Products"],
+            ["AR",2,"Nucor-Yamato & Nucor Steel Arkansas","Nucor","Blytheville",35.9273,-89.7662,7,"~2,100","Structural Steel Beams & Sheet Steel"],
+            ["AR",3,"Big River Steel (U.S. Steel)","U.S. Steel","Osceola",35.6540,-89.9510,7,"~1,500","Advanced High-Strength & Electrical Steel"],
+            ["AR",4,"Dassault Falcon Jet Little Rock","Dassault Aviation","Little Rock",34.7294,-92.2243,0,"~1,450","Business Jet Completions & Interiors"],
+            ["AR",5,"Lockheed Martin Camden Operations","Lockheed Martin","Camden",33.6215,-92.7128,0,"~1,300","HIMARS, PAC-3 & MLRS Missiles"],
+            ["AR",6,"Georgia-Pacific Crossett Mill","Georgia-Pacific","Crossett",33.1285,-91.9646,9,"~1,100","Tissue, Towel & Packaging Products"],
+            ["AR",7,"Caterpillar North Little Rock","Caterpillar","North Little Rock",34.7734,-92.1856,4,"~900","Motor Graders"],
+            ["AR",8,"ABB (Baldor) Fort Smith","ABB","Fort Smith",35.3510,-94.3820,4,"~1,200","Industrial Electric Motors & Drives"],
+            ["AR",9,"Simmons Foods Siloam Springs","Simmons Foods","Siloam Springs",36.1881,-94.5405,5,"~1,500","Poultry & Pet Food Manufacturing"],
+            ["AR",10,"Hino Motors Manufacturing Marion","Hino Motors","Marion",35.2145,-90.1965,1,"~850","Axles, Suspension & Truck Components"],
+
+            // CALIFORNIA (CA)
+            ["CA",1,"Tesla Fremont Factory","Tesla","Fremont",37.4924,-121.9445,1,"~22,000","Model S, Model 3, Model X, Model Y"],
+            ["CA",2,"Northrop Grumman Palmdale (Plant 42)","Northrop Grumman","Palmdale",34.6294,-118.0846,0,"~10,500","B-21 Raider Stealth Bomber, F-35 Fuselages"],
+            ["CA",3,"General Dynamics NASSCO Shipyard","General Dynamics","San Diego",32.6889,-117.1364,8,"~5,500","Naval Auxiliary Ships & Commercial Tankers"],
+            ["CA",4,"SpaceX Hawthorne Factory","SpaceX","Hawthorne",33.9207,-118.3280,0,"~6,500","Falcon 9 Rockets, Dragon Spacecraft, Merlin Engines"],
+            ["CA",5,"Genentech South San Francisco","Roche (Genentech)","South San Francisco",37.6552,-122.3828,3,"~12,000","Biologics & Oncology Therapeutics"],
+            ["CA",6,"Lockheed Martin Skunk Works","Lockheed Martin","Palmdale",34.6180,-118.1160,0,"~5,000","Advanced Reconnaissance & X-Plane Aircraft"],
+            ["CA",7,"Amgen Thousand Oaks","Amgen","Thousand Oaks",34.1920,-118.9210,3,"~5,500","Biopharmaceuticals & Monoclonal Antibodies"],
+            ["CA",8,"Chevron El Segundo Refinery","Chevron","El Segundo",33.9092,-118.4065,6,"~1,800","Gasoline, Jet Fuel, Diesel"],
+            ["CA",9,"E. & J. Gallo Winery Modesto","E. & J. Gallo","Modesto",37.6305,-120.9715,5,"~3,500","Wine, Spirits & Glass Bottles"],
+            ["CA",10,"Edwards Lifesciences Irvine","Edwards Lifesciences","Irvine",33.6945,-117.8390,3,"~4,500","Transcatheter Heart Valves & Medical Devices"],
+
+            // COLORADO (CO)
+            ["CO",1,"Lockheed Martin Space Waterton","Lockheed Martin","Littleton",39.4936,-105.1114,0,"~5,200","Orion Spacecraft, Deep Space Probes, Satellites"],
+            ["CO",2,"JBS USA Greeley Beef Plant","JBS USA","Greeley",40.4361,-104.6852,5,"~3,800","Beef Processing & Packaged Meats"],
+            ["CO",3,"Molson Coors Golden Brewery","Molson Coors","Golden",39.7595,-105.2175,5,"~1,500","Coors Light, Banquet & Blue Moon Beer"],
+            ["CO",4,"Ball Corporation Golden / Westminster","Ball Corp","Golden",39.7760,-105.1710,9,"~1,400","Aluminum Beverage Cans & Aerospace"],
+            ["CO",5,"Terumo BCT Lakewood","Terumo","Lakewood",39.7145,-105.1190,3,"~2,200","Blood Component & Cell Therapy Systems"],
+            ["CO",6,"Vestas Blades America Windsor","Vestas","Windsor",40.4519,-104.9014,4,"~1,200","Wind Turbine Blades & Nacelles"],
+            ["CO",7,"EVRAZ Rocky Mountain Steel","EVRAZ","Pueblo",38.2345,-104.6120,7,"~1,000","Steel Rail, Seamless Pipe, Wire Rod"],
+            ["CO",8,"Medtronic Lafayette Campus","Medtronic","Lafayette",39.9936,-105.0897,3,"~1,800","Surgical Energy & Navigation Devices"],
+            ["CO",9,"Woodward Inc. Fort Collins","Woodward","Fort Collins",40.6020,-105.0580,0,"~1,600","Aerospace & Industrial Fuel Control Systems"],
+            ["CO",10,"Leprino Foods Greeley","Leprino Foods","Greeley",40.4120,-104.6710,5,"~900","Mozzarella Cheese & Dairy Nutrition"],
+
+            // CONNECTICUT (CT)
+            ["CT",1,"General Dynamics Electric Boat","General Dynamics","Groton",41.3456,-72.0789,8,"~15,000","Virginia & Columbia-Class Nuclear Submarines"],
+            ["CT",2,"Pratt & Whitney East Hartford","RTX (Pratt & Whitney)","East Hartford",41.7512,-72.6251,0,"~10,500","F135 & Geared Turbofan Jet Engines"],
+            ["CT",3,"Sikorsky Aircraft Stratford","Lockheed Martin","Stratford",41.2465,-73.0956,0,"~8,000","UH-60 Black Hawk & CH-53K Helicopters"],
+            ["CT",4,"Collins Aerospace Windsor Locks","RTX (Collins)","Windsor Locks",41.9285,-72.6620,0,"~3,500","Aircraft Propellers, Environmental & Space Suits"],
+            ["CT",5,"ASML Wilton Facility","ASML","Wilton",41.2015,-73.4280,2,"~2,600","EUV Lithography Optical & Reticle Modules"],
+            ["CT",6,"Pfizer Groton Laboratories","Pfizer","Groton",41.3480,-72.0720,3,"~3,000","Pharmaceutical R&D & Clinical Manufacturing"],
+            ["CT",7,"Pratt & Whitney Middletown","RTX (Pratt & Whitney)","Middletown",41.5510,-72.5780,0,"~2,800","Jet Engine Final Assembly & Testing"],
+            ["CT",8,"Stanley Black & Decker New Britain","Stanley Black & Decker","New Britain",41.6740,-72.7780,4,"~1,200","Hand Tools, Tape Measures & Industrial Hardware"],
+            ["CT",9,"Medtronic North Haven","Medtronic","North Haven",41.3910,-72.8580,3,"~1,500","Surgical Staplers & Minimally Invasive Instruments"],
+            ["CT",10,"Trumpf Inc. Farmington","TRUMPF","Farmington",41.7190,-72.8490,4,"~800","Industrial Lasers & CNC Sheet Metal Machinery"],
+
+            // DELAWARE (DE)
+            ["DE",1,"PBF Energy Delaware City Refinery","PBF Energy","Delaware City",39.5890,-75.6320,6,"~950","Gasoline, Ultra-Low Sulfur Diesel, Jet Fuel"],
+            ["DE",2,"Perdue Farms Georgetown","Perdue Farms","Georgetown",38.6901,-75.3855,5,"~1,400","Poultry Processing & Packaged Foods"],
+            ["DE",3,"Mountaire Farms Millsboro","Mountaire Farms","Millsboro",38.5915,-75.2913,5,"~1,600","Poultry Processing"],
+            ["DE",4,"DuPont Experimental Station & Spruance","DuPont","Wilmington",39.7745,-75.5735,6,"~2,200","Specialty Polymers, Electronic Materials, Kevlar R&D"],
+            ["DE",5,"ILC Dover Frederica","ILC Dover","Frederica",39.0073,-75.4652,0,"~650","NASA Spacesuits, Inflatable Habitats, Pharma Containment"],
+            ["DE",6,"Bloom Energy Newark","Bloom Energy","Newark",39.6710,-75.7520,2,"~750","Solid Oxide Fuel Cell Energy Servers"],
+            ["DE",7,"AstraZeneca Newark Campus","AstraZeneca","Newark",39.6540,-75.7120,3,"~1,100","Pharmaceutical Packaging & Biologics"],
+            ["DE",8,"Agilent Technologies Little Falls","Agilent","Wilmington",39.7490,-75.6350,2,"~850","Gas & Liquid Chromatography Instruments"],
+            ["DE",9,"W. L. Gore & Associates Newark","W. L. Gore","Newark",39.6620,-75.7740,6,"~1,200","GORE-TEX Membranes, Industrial Cables & Filters"],
+            ["DE",10,"Dogfish Head Craft Brewery","Boston Beer Co.","Milton",38.7776,-75.3102,5,"~400","Craft Beer & Spirits"],
+
+            // FLORIDA (FL)
+            ["FL",1,"Lockheed Martin Missiles & Fire Control","Lockheed Martin","Orlando",28.4312,-81.4480,0,"~8,500","Targeting Pods, Fire Control & Precision Missiles"],
+            ["FL",2,"L3Harris Technologies Palm Bay","L3Harris","Palm Bay",28.0210,-80.6080,0,"~7,000","Tactical Communications, Avionics & Space Payloads"],
+            ["FL",3,"Northrop Grumman Melbourne","Northrop Grumman","Melbourne",28.1028,-80.6453,0,"~5,500","Airborne Surveillance & Strike Aircraft Systems"],
+            ["FL",4,"Pratt & Whitney West Palm Beach","RTX (Pratt & Whitney)","West Palm Beach",26.8980,-80.3240,0,"~3,200","Military Jet Engine Assembly & Testing"],
+            ["FL",5,"Blue Origin Orbital Launch Site Factory","Blue Origin","Merritt Island",28.5240,-80.6810,0,"~2,800","New Glenn Heavy-Lift Rockets"],
+            ["FL",6,"SpaceX Roberts Road / Starfactory","SpaceX","Merritt Island",28.5380,-80.6510,0,"~2,500","Falcon Refurbishment & Starship Assembly"],
+            ["FL",7,"Arthrex Manufacturing Naples","Arthrex","Naples",26.2510,-81.7620,3,"~4,000","Orthopedic Implants & Surgical Instruments"],
+            ["FL",8,"Tropicana Products Bradenton","Tropicana Brands","Bradenton",27.4930,-82.5560,5,"~1,600","Orange Juice & Fruit Beverages"],
+            ["FL",9,"BAE Systems Jacksonville Ship Repair","BAE Systems","Jacksonville",30.3220,-81.6210,8,"~1,500","Naval & Commercial Vessel Repair/Modernization"],
+            ["FL",10,"Piper Aircraft Vero Beach","Piper Aircraft","Vero Beach",27.6556,-80.4179,0,"~1,100","General Aviation & Trainer Aircraft"],
+
+            // GEORGIA (GA)
+            ["GA",1,"Gulfstream Aerospace Savannah","General Dynamics","Savannah",32.1275,-81.2021,0,"~11,500","G500, G600, G700 & G800 Business Jets"],
+            ["GA",2,"Lockheed Martin Marietta","Lockheed Martin","Marietta",33.9154,-84.5163,0,"~5,800","C-130J Super Hercules & F-35 Center Wing"],
+            ["GA",3,"Kia Georgia West Point","Kia","West Point",32.9056,-85.1494,1,"~3,400","Telluride, Sorento, Sportage, EV9"],
+            ["GA",4,"Hyundai Motor Group Metaplant America","Hyundai Motor Group","Ellabell",32.1643,-81.4258,1,"~4,000","Ioniq 5, Ioniq 9 & Hybrid EVs"],
+            ["GA",5,"SK Battery America Commerce","SK On","Commerce",34.2120,-83.4890,1,"~3,000","Lithium-Ion EV Battery Cells & Modules"],
+            ["GA",6,"Shaw Industries Dalton","Berkshire Hathaway","Dalton",34.7698,-84.9702,9,"~4,500","Carpet, Flooring & Synthetic Turf"],
+            ["GA",7,"Kubota Manufacturing of America","Kubota","Gainesville",34.2654,-83.8543,4,"~3,200","Compact Tractors, Utility Vehicles & Mowers"],
+            ["GA",8,"Mohawk Industries Calhoun","Mohawk Industries","Calhoun",34.5026,-84.9511,9,"~3,000","Flooring, Carpet & Tile"],
+            ["GA",9,"Qcells Solar Manufacturing Dalton","Hanwha Qcells","Dalton",34.7250,-84.9550,2,"~2,000","Solar Photovoltaic Modules"],
+            ["GA",10,"Blue Bird Corporation Fort Valley","Blue Bird","Fort Valley",32.5535,-83.8874,1,"~2,100","Electric, Propane & Diesel School Buses"],
+
+            // HAWAII (HI)
+            ["HI",1,"Par Hawaii Kapolei Refinery","Par Pacific","Kapolei",21.3095,-158.0980,6,"~450","Jet Fuel, Gasoline, Diesel, Marine Fuel"],
+            ["HI",2,"Hawaiian Host Group Honolulu","Hawaiian Host","Honolulu",21.3240,-157.8760,5,"~400","Chocolate-Covered Macadamia Nuts"],
+            ["HI",3,"Kona Brewing Co. Kailua-Kona","Tilray / Kona","Kailua-Kona",19.6420,-155.9960,5,"~250","Craft Beer & Island Beverages"],
+            ["HI",4,"Mauna Loa Macadamia Nut Corp","Hawaiian Host","Keaau",19.6310,-155.0410,5,"~280","Roasted Macadamia Nuts & Confectionery"],
+            ["HI",5,"Maui Brewing Co. Kihei","Maui Brewing","Kihei",20.7485,-156.4410,5,"~220","Craft Beer, Seltzer & Sodas"],
+            ["HI",6,"Marisco Ltd. Kapolei Shipyard","Marisco","Kapolei",21.3180,-158.1120,8,"~260","Ship Repair, Barges & Steel Fabrication"],
+            ["HI",7,"Meadow Gold Dairies Honolulu","Bahman Group","Honolulu",21.3010,-157.8420,5,"~240","Milk, Ice Cream & Juice Products"],
+            ["HI",8,"Aloha Shoyu Company Waipahu","Aloha Shoyu","Waipahu",21.3867,-158.0092,5,"~120","Brewed Soy Sauce & Teriyaki Sauces"],
+            ["HI",9,"Hawaiian Sun Products Honolulu","Hawaiian Sun","Honolulu",21.3290,-157.8820,5,"~150","Tropical Fruit Drinks & Preserves"],
+            ["HI",10,"Honolulu Cookie Company","Honolulu Cookie","Honolulu",21.3210,-157.8710,5,"~200","Shortbread Cookies & Gourmet Baked Goods"],
+
+            // IDAHO (ID)
+            ["ID",1,"Micron Technology Boise Campus","Micron","Boise",43.5280,-116.1430,2,"~6,000","DRAM & NAND Memory Chips (New Leading-Edge Fab)"],
+            ["ID",2,"Chobani Twin Falls Plant","Chobani","Twin Falls",42.5480,-114.4120,5,"~1,200","Greek Yogurt, Oat Milk & Creamers"],
+            ["ID",3,"J.R. Simplot Caldwell Plant","J.R. Simplot","Caldwell",43.6710,-116.6580,5,"~1,100","Frozen Potato Products & French Fries"],
+            ["ID",4,"Clearwater Paper Lewiston Mill","Clearwater Paper","Lewiston",46.4220,-116.9820,9,"~1,300","Paperboard & Consumer Tissue"],
+            ["ID",5,"ON Semiconductor Pocatello","onsemi","Pocatello",42.9090,-112.4650,2,"~850","Automotive & Industrial Power Semiconductors"],
+            ["ID",6,"Amalgamated Sugar Nampa","Amalgamated Sugar","Nampa",43.5910,-116.5820,5,"~750","Refined Beet Sugar"],
+            ["ID",7,"Lamb Weston Twin Falls","Lamb Weston","Twin Falls",42.5620,-114.4920,5,"~900","Frozen Potato Products"],
+            ["ID",8,"Glanbia Nutritionals Gooding","Glanbia","Gooding",42.9380,-114.7130,5,"~650","Cheese & Whey Protein Ingredients"],
+            ["ID",9,"Vista Outdoor (CCI/Speer) Lewiston","Kinetic Group","Lewiston",46.4120,-117.0180,0,"~1,100","Rimfire & Centerfire Ammunition"],
+            ["ID",10,"Clif Bar Baking Company Twin Falls","Mondelez","Twin Falls",42.5510,-114.3980,5,"~550","Energy & Nutrition Bars"],
+
+            // ILLINOIS (IL)
+            ["IL",1,"Rivian Normal Plant","Rivian","Normal",40.5205,-89.0513,1,"~8,000","R1T, R1S, Electric Delivery Vans"],
+            ["IL",2,"Ford Chicago Assembly Plant","Ford","Chicago",41.6634,-87.5993,1,"~5,800","Ford Explorer, Lincoln Aviator"],
+            ["IL",3,"Caterpillar East Peoria Facility","Caterpillar","East Peoria",40.6639,-89.5801,4,"~4,500","Large Track-Type Tractors (D9–D11)"],
+            ["IL",4,"Caterpillar Decatur Facility","Caterpillar","Decatur",39.8589,-88.9186,4,"~3,800","Off-Highway Mining Trucks & Motor Graders"],
+            ["IL",5,"Abbott Laboratories North Chicago","Abbott","North Chicago",42.3120,-87.8760,3,"~6,500","Diagnostics, Medical Devices & Nutrition"],
+            ["IL",6,"John Deere Harvester Works","John Deere","East Moline",41.5220,-90.4357,4,"~2,800","S-Series & X9 Combine Harvesters"],
+            ["IL",7,"Phillips 66 Wood River Refinery","Phillips 66 / Cenovus","Roxana",38.8480,-90.0780,6,"~1,300","Gasoline, Diesel, Jet Fuel, Asphalt"],
+            ["IL",8,"U.S. Steel Granite City Works","U.S. Steel","Granite City",38.7014,-90.1487,7,"~1,400","Flat-Rolled Steel Products"],
+            ["IL",9,"Komatsu Peoria Manufacturing","Komatsu","Peoria",40.7186,-89.5665,4,"~1,100","Ultra-Class Electric-Drive Mining Haul Trucks"],
+            ["IL",10,"Kraft Heinz Champaign Plant","Kraft Heinz","Champaign",40.1320,-88.2580,5,"~1,200","Mac & Cheese, Dressings & Sauces"],
+
+            // INDIANA (IN)
+            ["IN",1,"Eli Lilly Indianapolis Manufacturing","Eli Lilly","Indianapolis",39.7540,-86.1580,3,"~10,500","Insulin, GLP-1 Therapeutics & Biologics"],
+            ["IN",2,"Toyota Motor Manufacturing Indiana","Toyota","Princeton",38.3161,-87.5718,1,"~7,500","Sienna, Highlander, Grand Highlander, Lexus TX"],
+            ["IN",3,"Subaru of Indiana Automotive","Subaru","Lafayette",40.3766,-86.8035,1,"~6,500","Outback, Ascent, Crosstrek"],
+            ["IN",4,"GM Fort Wayne Assembly","General Motors","Roanoke",40.9854,-85.3247,1,"~4,400","Silverado 1500, Sierra 1500"],
+            ["IN",5,"Cleveland-Cliffs Indiana Harbor","Cleveland-Cliffs","East Chicago",41.6620,-87.4450,7,"~4,200","Integrated Flat-Rolled Carbon Steel"],
+            ["IN",6,"U.S. Steel Gary Works","U.S. Steel","Gary",41.6110,-87.3380,7,"~4,000","Sheet, Strip & Tin Mill Steel Products"],
+            ["IN",7,"Rolls-Royce Indianapolis","Rolls-Royce","Indianapolis",39.7420,-86.2180,0,"~3,800","Defense & Aerospace Turbine Engines"],
+            ["IN",8,"Honda Indiana Auto Plant","Honda","Greensburg",39.3547,-85.5021,1,"~2,700","Civic Hatchback, CR-V Hybrid"],
+            ["IN",9,"BP Whiting Refinery","BP","Whiting",41.6680,-87.4920,6,"~1,800","Gasoline, Diesel, Jet Fuel (435k bpd)"],
+            ["IN",10,"Zimmer Biomet Warsaw","Zimmer Biomet","Warsaw",41.2381,-85.8530,3,"~3,200","Orthopedic Joint Implants & Surgical Robots"],
+
+            // IOWA (IA)
+            ["IA",1,"John Deere Waterloo Works","John Deere","Waterloo",42.5028,-92.3458,4,"~5,500","7R, 8R, 9R Row-Crop & 4WD Tractors, Engines"],
+            ["IA",2,"Collins Aerospace Cedar Rapids","RTX (Collins)","Cedar Rapids",42.0250,-91.6520,0,"~6,800","Avionics, Flight Decks & Defense Comms"],
+            ["IA",3,"Vermeer Corporation Pella","Vermeer","Pella",41.4080,-92.8938,4,"~3,200","Directional Drills, Trenchers, Balers"],
+            ["IA",4,"John Deere Dubuque Works","John Deere","Dubuque",42.5647,-90.6922,4,"~2,600","Crawler Dozers, Backhoes, Skid Steers"],
+            ["IA",5,"Tyson Fresh Meats Waterloo","Tyson Foods","Waterloo",42.5120,-92.2850,5,"~2,800","Pork Processing"],
+            ["IA",6,"Winnebago Industries Forest City","Winnebago","Forest City",43.2520,-93.6380,1,"~2,200","Motorhomes & Recreational Vehicles"],
+            ["IA",7,"Pella Corporation Pella","Pella Corp","Pella",41.4082,-92.9163,9,"~2,400","Windows & Exterior Doors"],
+            ["IA",8,"Arconic Davenport Works","Arconic","Riverdale",41.5410,-90.4680,7,"~2,200","Aerospace & Automotive Aluminum Plate/Sheet"],
+            ["IA",9,"John Deere Des Moines Works","John Deere","Ankeny",41.7318,-93.6194,4,"~1,900","Self-Propelled Sprayers & Cotton Harvesters"],
+            ["IA",10,"Quaker Oats Cedar Rapids Mill","PepsiCo","Cedar Rapids",41.9810,-91.6680,5,"~950","Oatmeal, Cereal & Granola Products"],
+
+            // KANSAS (KS)
+            ["KS",1,"Spirit AeroSystems Wichita","Spirit AeroSystems","Wichita",37.6240,-97.2740,0,"~12,000","Boeing 737 Fuselages & Aerostructures"],
+            ["KS",2,"Textron Aviation (Cessna/Beechcraft)","Textron","Wichita",37.6510,-97.4320,0,"~9,500","Citation Business Jets, King Air, Skyhawk"],
+            ["KS",3,"GM Fairfax Assembly","General Motors","Kansas City",39.1511,-94.6111,1,"~2,300","Chevrolet Bolt EV, Equinox"],
+            ["KS",4,"Panasonic Energy De Soto","Panasonic","De Soto",38.9480,-94.9920,1,"~3,500","Lithium-Ion EV Battery Cells"],
+            ["KS",5,"National Beef Dodge City","National Beef","Dodge City",37.7528,-99.9850,5,"~3,200","Beef Processing & Packaging"],
+            ["KS",6,"Tyson Fresh Meats Holcomb","Tyson Foods","Holcomb",37.9880,-100.9850,5,"~3,500","Beef Processing"],
+            ["KS",7,"AGCO Hesston Operations","AGCO","Hesston",38.1383,-97.4314,4,"~1,600","Fendt & Massey Ferguson Combines & Balers"],
+            ["KS",8,"Goodyear Tire Topeka Plant","Goodyear","Topeka",39.1080,-95.6720,1,"~1,500","Commercial Truck & Earthmover Tires"],
+            ["KS",9,"CNH Industrial Wichita Plant","CNH Industrial","Wichita",37.6512,-97.4342,4,"~900","CASE & New Holland Skid Steers & CTLs"],
+            ["KS",10,"HF Sinclair El Dorado Refinery","HF Sinclair","El Dorado",37.7980,-96.8720,6,"~550","Gasoline, Diesel & Jet Fuel"],
+
+            // KENTUCKY (KY)
+            ["KY",1,"Ford Kentucky Truck Plant","Ford","Louisville",38.3036,-85.5653,1,"~9,000","F-Series Super Duty, Expedition, Navigator"],
+            ["KY",2,"Toyota Motor Manufacturing Kentucky","Toyota","Georgetown",38.2349,-84.5396,1,"~9,400","Camry, RAV4 Hybrid, Lexus ES"],
+            ["KY",3,"GE Appliances Appliance Park","Haier (GE Appliances)","Louisville",38.1650,-85.6540,9,"~8,000","Refrigerators, Washers, Dryers, Dishwashers"],
+            ["KY",4,"Ford Louisville Assembly Plant","Ford","Louisville",38.1743,-85.7267,1,"~3,900","Escape, Corsair, Next-Gen EV"],
+            ["KY",5,"BlueOval SK Battery Park","Ford / SK On","Glendale",37.6010,-85.9120,1,"~4,500","EV Lithium-Ion Batteries"],
+            ["KY",6,"GM Bowling Green Assembly","General Motors","Bowling Green",37.0059,-86.3709,1,"~1,400","Chevrolet Corvette"],
+            ["KY",7,"Marathon Catlettsburg Refinery","Marathon Petroleum","Catlettsburg",38.3780,-82.5920,6,"~1,100","Gasoline, Diesel, Jet Fuel (300k bpd)"],
+            ["KY",8,"Link-Belt Cranes Lexington","Link-Belt","Lexington",38.0756,-84.4562,4,"~950","Hydraulic Truck & Crawler Cranes"],
+            ["KY",9,"Jim Beam Clermont Distillery","Suntory Global Spirits","Clermont",37.9310,-85.6520,5,"~850","Kentucky Straight Bourbon Whiskey"],
+            ["KY",10,"Nucor Steel Gallatin","Nucor","Ghent",38.7380,-85.0520,7,"~900","Flat-Rolled Sheet Steel"],
+
+            // LOUISIANA (LA)
+            ["LA",1,"ExxonMobil Baton Rouge Refinery & Chem","ExxonMobil","Baton Rouge",30.4850,-91.1780,6,"~3,800","Fuels, Petrochemicals & Lubricants (520k bpd)"],
+            ["LA",2,"Marathon Garyville Refinery","Marathon Petroleum","Garyville",30.0620,-90.6020,6,"~1,200","Gasoline, Diesel, Jet Fuel (606k bpd)"],
+            ["LA",3,"Dow St. Charles Operations","Dow","Hahnville",29.9850,-90.4350,6,"~1,600","Ethylene, Specialty Plastics & Chemicals"],
+            ["LA",4,"CITGO Lake Charles Refinery","CITGO","Lake Charles",30.1850,-93.3180,6,"~1,300","Refined Fuels & Petrochemicals (463k bpd)"],
+            ["LA",5,"NASA Michoud Assembly Facility","NASA / Boeing / LM","New Orleans",30.0250,-89.9150,0,"~3,500","SLS Core Stage & Orion Spacecraft Structures"],
+            ["LA",6,"CF Industries Donaldsonville","CF Industries","Donaldsonville",30.0920,-90.9580,6,"~750","World's Largest Ammonia & Nitrogen Complex"],
+            ["LA",7,"Bollinger Shipyards Lockport","Bollinger","Lockport",29.6450,-90.5380,8,"~1,800","U.S. Coast Guard Cutters & Marine Vessels"],
+            ["LA",8,"Shell Norco Manufacturing Complex","Shell","Norco",30.0020,-90.4080,6,"~1,400","Refined Fuels & Olefins"],
+            ["LA",9,"Sasol Lake Charles Chemicals","Sasol","Westlake",30.2520,-93.2750,6,"~1,100","Ethylene, Alcohols & Specialty Chemicals"],
+            ["LA",10,"John Deere Thibodaux Operations","John Deere","Thibodaux",29.7863,-90.8168,4,"~650","Sugarcane Harvesters & Scrapers"],
+
+            // MAINE (ME)
+            ["ME",1,"General Dynamics Bath Iron Works","General Dynamics","Bath",43.9045,-69.8145,8,"~6,700","Arleigh Burke-Class Guided-Missile Destroyers"],
+            ["ME",2,"Pratt & Whitney North Berwick","RTX (Pratt & Whitney)","North Berwick",43.3040,-70.7350,0,"~2,200","Jet Engine Airfoils, Blades & Components"],
+            ["ME",3,"Portsmouth Naval Shipyard","U.S. Navy","Kittery",43.0810,-70.7360,8,"~6,500","Nuclear Submarine Overhaul & Modernization"],
+            ["ME",4,"Sappi Somerset Mill","Sappi","Skowhegan",44.7120,-69.6750,9,"~850","Coated Paper & Packaging Board"],
+            ["ME",5,"ND Paper Rumford Mill","ND Paper","Rumford",44.5510,-70.5480,9,"~650","Packaging Papers & Pulp"],
+            ["ME",6,"Texas Instruments South Portland","Texas Instruments","South Portland",43.6350,-70.3280,2,"~800","Analog & Embedded Semiconductors"],
+            ["ME",7,"IDEXX Laboratories Westbrook","IDEXX","Westbrook",43.6770,-70.3710,3,"~3,000","Veterinary Diagnostics & Analyzers"],
+            ["ME",8,"L.L.Bean Brunswick Manufacturing","L.L.Bean","Brunswick",43.9140,-69.9850,9,"~550","Bean Boots, Tote Bags & Outdoor Gear"],
+            ["ME",9,"Woodland Pulp Baileyville","Woodland Pulp","Baileyville",45.1580,-67.4020,9,"~450","Hardwood Kraft Pulp & Tissue"],
+            ["ME",10,"McCain Foods Easton","McCain Foods","Easton",46.6420,-67.9120,5,"~550","Frozen Potato Products"],
+
+            // MARYLAND (MD)
+            ["MD",1,"Northrop Grumman BWI Campus","Northrop Grumman","Linthicum",39.1980,-76.6850,0,"~8,500","Airborne Radar, Electronic Warfare & Sensors"],
+            ["MD",2,"AstraZeneca Gaithersburg / Frederick","AstraZeneca","Frederick",39.3820,-77.4120,3,"~2,500","Biologics & Monoclonal Antibodies"],
+            ["MD",3,"McCormick & Company Hunt Valley","McCormick","Hunt Valley",39.4920,-76.6580,5,"~2,200","Spices, Seasonings & Condiments"],
+            ["MD",4,"Lockheed Martin Middle River","Lockheed Martin","Middle River",39.3280,-76.4180,0,"~1,800","Vertical Launching Systems & Naval Defense"],
+            ["MD",5,"BD (Becton Dickinson) Sparks","BD","Sparks",39.5380,-76.6450,3,"~2,000","Diagnostic Systems & Medical Devices"],
+            ["MD",6,"Volvo Powertrain Hagerstown","Volvo Group","Hagerstown",39.6680,-77.7280,1,"~1,800","Heavy-Duty Truck Engines & Transmissions"],
+            ["MD",7,"W. R. Grace Curtis Bay","W. R. Grace","Baltimore",39.2180,-76.5820,6,"~950","Refining Catalysts & Specialty Silica"],
+            ["MD",8,"Perdue Farms Salisbury","Perdue Farms","Salisbury",38.3607,-75.5994,5,"~1,600","Poultry Processing"],
+            ["MD",9,"Under Armour Lighthouse / Supply","Under Armour","Baltimore",39.2720,-76.5980,9,"~900","Performance Apparel Prototyping & Manufacturing"],
+            ["MD",10,"Domino Sugar Baltimore Refinery","ASR Group","Baltimore",39.2750,-76.5985,5,"~550","Refined Cane Sugar"],
+
+            // MASSACHUSETTS (MA)
+            ["MA",1,"Raytheon Andover Integrated Air Defense","RTX (Raytheon)","Andover",42.6780,-71.1850,0,"~5,500","Patriot Radar & Air Defense Systems"],
+            ["MA",2,"GE Aerospace Lynn Plant","GE Aerospace","Lynn",42.4520,-70.9680,0,"~3,500","Military Helicopter & Fighter Jet Engines"],
+            ["MA",3,"General Dynamics Mission Systems","General Dynamics","Pittsfield",42.4580,-73.2450,0,"~2,200","Submarine Fire Control & Defense Systems"],
+            ["MA",4,"Moderna Norwood Manufacturing","Moderna","Norwood",42.1850,-71.1920,3,"~2,400","mRNA Vaccines & Therapeutics"],
+            ["MA",5,"Boston Scientific Marlborough","Boston Scientific","Marlborough",42.3450,-71.5680,3,"~3,200","Interventional Cardiology & Endoscopy Devices"],
+            ["MA",6,"Analog Devices Wilmington","Analog Devices","Wilmington",42.5580,-71.1580,2,"~2,800","Analog, Mixed-Signal & DSP Semiconductors"],
+            ["MA",7,"Takeda Lexington / Alewife","Takeda","Lexington",42.4420,-71.2480,3,"~3,500","Rare Disease Biologics & Plasma Therapies"],
+            ["MA",8,"Gillette South Boston Manufacturing","Procter & Gamble","Boston",42.3440,-71.0550,9,"~1,200","Razors & Grooming Blades"],
+            ["MA",9,"Sanofi Framingham Biologics","Sanofi","Framingham",42.3050,-71.4020,3,"~2,100","Rare Disease Enzyme Replacement Therapies"],
+            ["MA",10,"New Balance Lawrence / Methuen","New Balance","Methuen",42.7250,-71.1820,9,"~1,100","Made-in-USA Athletic Footwear"],
+
+            // MICHIGAN (MI)
+            ["MI",1,"Ford Dearborn Truck & Rouge EV Center","Ford","Dearborn",42.3018,-83.1592,1,"~6,500","F-150, F-150 PowerBoost & F-150 Lightning"],
+            ["MI",2,"Stellantis Sterling Heights Assembly","Stellantis","Sterling Heights",42.5732,-83.0279,1,"~7,200","Ram 1500 Pickup Trucks"],
+            ["MI",3,"Stellantis Detroit Assembly (Jefferson/Mack)","Stellantis","Detroit",42.3715,-82.9718,1,"~8,500","Jeep Grand Cherokee, Dodge Durango"],
+            ["MI",4,"Ford Michigan Assembly Plant","Ford","Wayne",42.2804,-83.3627,1,"~4,900","Ford Bronco, Ford Ranger"],
+            ["MI",5,"GM Flint Assembly","General Motors","Flint",42.9876,-83.7130,1,"~5,000","Silverado HD, Sierra HD"],
+            ["MI",6,"GM Factory ZERO Detroit-Hamtramck","General Motors","Detroit",42.3789,-83.0475,1,"~4,200","Silverado EV, Hummer EV, Escalade IQ"],
+            ["MI",7,"Pfizer Kalamazoo Manufacturing","Pfizer","Portage",42.2120,-85.5680,3,"~3,800","Sterile Injectables, Vaccines & APIs"],
+            ["MI",8,"Dow Michigan Operations","Dow","Midland",43.5980,-84.2250,6,"~4,500","Specialty Chemicals, Silicones & Plastics"],
+            ["MI",9,"Steelcase Grand Rapids","Steelcase","Grand Rapids",42.9120,-85.6280,9,"~3,200","Commercial Office Furniture Systems"],
+            ["MI",10,"GM Lansing Delta Township","General Motors","Lansing",42.7107,-84.6776,1,"~2,900","Traverse, Acadia, Enclave"],
+
+            // MINNESOTA (MN)
+            ["MN",1,"3M Hutchinson Manufacturing","3M","Hutchinson",44.8880,-94.3780,9,"~1,600","Adhesive Tapes, Abrasive & Optical Films"],
+            ["MN",2,"Medtronic Fridley / Rice Creek","Medtronic","Fridley",45.0980,-93.2650,3,"~6,500","Pacemakers, Defibrillators & Neuromodulators"],
+            ["MN",3,"Andersen Windows Bayport","Andersen Corp","Bayport",45.0220,-92.7810,9,"~4,000","Wood & Composite Windows and Doors"],
+            ["MN",4,"Hormel Foods Austin Plant","Hormel Foods","Austin",43.6750,-92.9580,5,"~2,100","SPAM, Bacon & Packaged Meats"],
+            ["MN",5,"Boston Scientific Maple Grove","Boston Scientific","Maple Grove",45.1050,-93.4520,3,"~3,500","Cardiac Stents, Catheters & Structural Heart"],
+            ["MN",6,"Flint Hills Resources Pine Bend Refinery","Koch Industries","Rosemount",44.7620,-93.0480,6,"~1,200","Gasoline, Diesel, Jet Fuel (339k bpd)"],
+            ["MN",7,"Polaris Industries Roseau","Polaris","Roseau",48.8460,-95.7620,1,"~1,800","Snowmobiles, ATVs & Off-Road Vehicles"],
+            ["MN",8,"Abbott St. Paul (Little Canada)","Abbott","Little Canada",45.0280,-93.0880,3,"~2,800","Cardiovascular & Structural Heart Devices"],
+            ["MN",9,"Caterpillar Paving Products","Caterpillar","Brooklyn Park",45.1066,-93.3683,4,"~1,100","Asphalt Pavers & Road Reclaimers"],
+            ["MN",10,"Marvin Windows Warroad","Marvin","Warroad",48.9050,-95.3140,9,"~2,500","Custom Architectural Windows & Doors"],
+
+            // MISSISSIPPI (MS)
+            ["MS",1,"Huntington Ingalls Ingalls Shipbuilding","HII","Pascagoula",30.3480,-88.5680,8,"~11,500","Aegis Destroyers & Amphibious Assault Ships"],
+            ["MS",2,"Nissan Canton Vehicle Assembly","Nissan","Canton",32.5675,-90.0684,1,"~5,000","Altima, Frontier & Future EVs"],
+            ["MS",3,"Toyota Motor Manufacturing Mississippi","Toyota","Blue Springs",34.4168,-88.8939,1,"~2,400","Toyota Corolla Sedans"],
+            ["MS",4,"Chevron Pascagoula Refinery","Chevron","Pascagoula",30.3420,-88.4980,6,"~1,600","Gasoline, Jet Fuel, Base Oils (356k bpd)"],
+            ["MS",5,"Ashley Furniture Ecru / Verona","Ashley Furniture","Ecru",34.3520,-89.0250,9,"~3,500","Upholstered & Casegoods Furniture"],
+            ["MS",6,"PACCAR Engine Company Columbus","PACCAR","Columbus",33.4850,-88.5420,1,"~950","MX-11 & MX-13 Heavy-Duty Truck Engines"],
+            ["MS",7,"Steel Dynamics Columbus Flat Roll","Steel Dynamics","Columbus",33.4920,-88.5580,7,"~900","Flat-Rolled Sheet Steel"],
+            ["MS",8,"Continental Tire Clinton Plant","Continental","Clinton",32.3380,-90.3820,1,"~1,100","Commercial Truck & Bus Tires"],
+            ["MS",9,"Raytheon Forest Manufacturing","RTX (Raytheon)","Forest",32.3650,-89.4750,0,"~900","Airborne Radar & Defense Electronics"],
+            ["MS",10,"Yokohama Tire West Point","Yokohama","West Point",33.6080,-88.6520,1,"~850","Commercial Truck Tires"],
+
+            // MISSOURI (MO)
+            ["MO",1,"Boeing St. Louis Defense Campus","Boeing","Berkeley",38.7520,-90.3520,0,"~16,000","F-15EX, F/A-18E/F, T-7A Red Hawk, MQ-25"],
+            ["MO",2,"Ford Kansas City Assembly Plant","Ford","Claycomo",39.1965,-94.4927,1,"~7,200","Ford F-150, Transit & E-Transit Vans"],
+            ["MO",3,"GM Wentzville Assembly","General Motors","Wentzville",38.8226,-90.8165,1,"~4,100","Colorado, Canyon, Express, Savana"],
+            ["MO",4,"Anheuser-Busch St. Louis Brewery","AB InBev","St. Louis",38.5980,-90.2090,5,"~1,800","Budweiser, Bud Light & Michelob Ultra"],
+            ["MO",5,"Honeywell Kansas City National Security","Honeywell","Kansas City",38.8980,-94.5520,0,"~6,500","Non-Nuclear National Security Components"],
+            ["MO",6,"Tyson Foods Sedalia / Noel","Tyson Foods","Noel",36.5450,-94.4850,5,"~1,800","Poultry Processing"],
+            ["MO",7,"Kraft Heinz Springfield Plant","Kraft Heinz","Springfield",37.2150,-93.2680,5,"~1,100","Cheese, Mac & Cheese & Packaged Foods"],
+            ["MO",8,"Pfizer Chesterfield / St. Louis","Pfizer","Chesterfield",38.6650,-90.5780,3,"~1,200","Biologics & Vaccine R&D/Manufacturing"],
+            ["MO",9,"Nucor Steel Sedalia","Nucor","Sedalia",38.7050,-93.2680,7,"~450","Rebar Steel Micro-Mill"],
+            ["MO",10,"Procter & Gamble Cape Girardeau","Procter & Gamble","Jackson",37.3820,-89.6120,9,"~1,500","Bounty, Charmin & Pampers"],
+
+            // MONTANA (MT)
+            ["MT",1,"ExxonMobil (Par Montana) Billings Refinery","Par Pacific","Billings",45.7890,-108.4580,6,"~450","Gasoline, Diesel & Jet Fuel"],
+            ["MT",2,"Phillips 66 Billings Refinery","Phillips 66","Billings",45.7680,-108.4920,6,"~380","Refined Fuels & Asphalt"],
+            ["MT",3,"CHS Laurel Refinery","CHS Inc.","Laurel",45.6620,-108.7680,6,"~420","Gasoline, Diesel & Agricultural Fuels"],
+            ["MT",4,"Applied Materials Kalispell","Applied Materials","Kalispell",48.2020,-114.3120,2,"~750","Semiconductor Wafer Processing Equipment"],
+            ["MT",5,"Boeing Helena Fabrication","Boeing","Helena",46.6050,-111.9850,0,"~280","Complex Metal Aircraft Parts & Components"],
+            ["MT",6,"GlaxoSmithKline Hamilton","GSK","Hamilton",46.2460,-114.1580,3,"~350","Vaccine Adjuvants & Biologics"],
+            ["MT",7,"Calumet Montana Refining","Calumet","Great Falls",47.5150,-111.2980,6,"~320","Renewable Diesel & Sustainable Aviation Fuel"],
+            ["MT",8,"Weyerhaeuser Columbia Falls","Weyerhaeuser","Columbia Falls",48.3720,-114.1820,9,"~350","MDF, Plywood & Engineered Wood"],
+            ["MT",9,"REC Silicon Butte","REC Silicon","Butte",46.0080,-112.7120,2,"~260","Silane Gas & Polysilicon Materials"],
+            ["MT",10,"Simms Fishing Products Bozeman","Vista Outdoor","Bozeman",45.6980,-111.0820,9,"~240","Technical Fishing Waders & Apparel"],
+
+            // NEBRASKA (NE)
+            ["NE",1,"Tyson Fresh Meats Lexington","Tyson Foods","Lexington",40.7780,-99.7420,5,"~3,200","Beef Processing"],
+            ["NE",2,"JBS USA Grand Island","JBS USA","Grand Island",40.9350,-98.3180,5,"~3,600","Beef Processing"],
+            ["NE",3,"Tyson Fresh Meats Dakota City","Tyson Foods","Dakota City",42.4150,-96.4180,5,"~4,200","Beef Processing & Packaging"],
+            ["NE",4,"CNH Industrial Grand Island","CNH Industrial","Grand Island",40.9161,-98.3845,4,"~1,200","Case IH & New Holland Combine Harvesters"],
+            ["NE",5,"Valmont Industries Valley","Valmont","Valley",41.3150,-96.3480,4,"~1,500","Center-Pivot Irrigation & Utility Poles"],
+            ["NE",6,"Kawasaki Motors Manufacturing Lincoln","Kawasaki","Lincoln",40.8650,-96.6520,1,"~2,200","ATVs, Jet Skis, Railcars & Aerospace"],
+            ["NE",7,"BD (Becton Dickinson) Columbus","BD","Columbus",41.4250,-97.3380,3,"~1,800","Syringes, Needles & Infusion Sets"],
+            ["NE",8,"Nucor Steel Nebraska","Nucor","Norfolk",42.0680,-97.3820,7,"~750","Steel Bar, Joists & Decking"],
+            ["NE",9,"Smithfield Foods Crete","Smithfield","Crete",40.6250,-96.9620,5,"~2,000","Pork Processing"],
+            ["NE",10,"Lindsay Corporation Lindsay","Lindsay","Lindsay",41.6980,-97.6920,4,"~650","Zimmatic Irrigation Systems"],
+
+            // NEVADA (NV)
+            ["NV",1,"Tesla Gigafactory Nevada","Tesla / Panasonic","Sparks",39.5380,-119.4400,1,"~11,500","EV Batteries, Drive Units, Megapack, Semi"],
+            ["NV",2,"IGT Manufacturing Reno","IGT","Reno",39.4620,-119.7720,2,"~1,400","Gaming Machines & Lottery Systems"],
+            ["NV",3,"Redwood Materials McCarran","Redwood Materials","McCarran",39.5520,-119.4850,1,"~1,100","Battery Recycling & Cathode/Anode Materials"],
+            ["NV",4,"Hamilton Company Reno","Hamilton","Reno",39.4750,-119.7820,3,"~1,300","Automated Liquid Handling & Lab Robotics"],
+            ["NV",5,"Ocean Spray Henderson","Ocean Spray","Henderson",36.0480,-115.0120,5,"~450","Cranberry & Fruit Beverages"],
+            ["NV",6,"TIMET Henderson Titanium Plant","PCC (TIMET)","Henderson",36.0380,-115.0020,7,"~550","Aerospace Titanium Sponge & Ingots"],
+            ["NV",7,"Sierra Nevada Corporation Sparks","SNC","Sparks",39.5280,-119.7250,0,"~1,200","Aerospace, Defense & Space Systems"],
+            ["NV",8,"Haas Automation Henderson","Haas Automation","Henderson",35.9750,-115.1480,4,"~500","CNC Machine Tools & Components"],
+            ["NV",9,"General Mills / Nestle Reno","Nestle","Reno",39.5350,-119.6850,5,"~600","Packaged Foods & Pet Care"],
+            ["NV",10,"K2 Energy / Dragonfly Energy Reno","Dragonfly Energy","Reno",39.4420,-119.7580,2,"~350","Lithium-Ion Deep-Cycle Batteries"],
+
+            // NEW HAMPSHIRE (NH)
+            ["NH",1,"BAE Systems Nashua Campus","BAE Systems","Nashua",42.7250,-71.4680,0,"~5,500","Electronic Warfare & Defense Avionics"],
+            ["NH",2,"Lonza Biologics Portsmouth","Lonza","Portsmouth",43.0850,-70.8220,3,"~1,600","Biopharmaceutical Contract Manufacturing"],
+            ["NH",3,"SIG SAUER Newington","SIG SAUER","Newington",43.0980,-70.8180,0,"~2,200","U.S. Military & Commercial Firearms/Optics"],
+            ["NH",4,"Safran Aerospace Composites","Safran / Albany","Rochester",43.3180,-70.9680,0,"~950","3D Woven Carbon Composite Fan Blades"],
+            ["NH",5,"Sturm, Ruger & Co. Newport","Ruger","Newport",43.3680,-72.1780,0,"~900","Firearms & Investment Castings"],
+            ["NH",6,"Hypertherm Associates Hanover","Hypertherm","Hanover",43.6850,-72.2850,4,"~1,200","Plasma, Laser & Waterjet Cutting Systems"],
+            ["NH",7,"Anheuser-Busch Merrimack Brewery","AB InBev","Merrimack",42.8250,-71.4880,5,"~450","Budweiser & Craft Beers"],
+            ["NH",8,"Hitchiner Manufacturing Milford","Hitchiner","Milford",42.8350,-71.6480,7,"~950","Aerospace & Automotive Investment Castings"],
+            ["NH",9,"GE Aerospace Hooksett","GE Aerospace","Hooksett",43.0820,-71.4580,0,"~650","Jet Engine Airfoils & Precision Parts"],
+            ["NH",10,"Velcro Companies Manchester","Velcro","Manchester",42.9820,-71.4680,9,"~550","Hook-and-Loop Fastening Systems"],
+
+            // NEW JERSEY (NJ)
+            ["NJ",1,"Johnson & Johnson New Brunswick / Raritan","Johnson & Johnson","Raritan",40.5720,-74.6350,3,"~6,500","Pharmaceuticals & Medical Devices"],
+            ["NJ",2,"Merck & Co. Rahway / Kenilworth","Merck","Rahway",40.6150,-74.2750,3,"~5,500","Pharmaceuticals, Vaccines & Biologics"],
+            ["NJ",3,"Lockheed Martin Moorestown","Lockheed Martin","Moorestown",39.9680,-74.9120,0,"~4,200","Aegis Combat System & Naval Radars"],
+            ["NJ",4,"Phillips 66 Bayway Refinery","Phillips 66","Linden",40.6350,-74.2220,6,"~1,100","Gasoline, Diesel & Petrochemicals (258k bpd)"],
+            ["NJ",5,"Bristol Myers Squibb New Brunswick","BMS","New Brunswick",40.4850,-74.4520,3,"~3,200","Oncology & Immunology Biologics"],
+            ["NJ",6,"PBF Energy Paulsboro Refinery","PBF Energy","Paulsboro",39.8380,-75.2520,6,"~650","Fuels, Lubricants & Asphalt"],
+            ["NJ",7,"Novartis East Hanover / Morris Plains","Novartis","Morris Plains",40.8250,-74.4780,3,"~2,800","CAR-T Cell Therapies & Pharmaceuticals"],
+            ["NJ",8,"L'Oreal USA Piscataway / Franklin","L'Oreal","Piscataway",40.5580,-74.4580,9,"~1,400","Cosmetics & Personal Care Products"],
+            ["NJ",9,"Anheuser-Busch Newark Brewery","AB InBev","Newark",40.7080,-74.1850,5,"~550","Beer & Malt Beverages"],
+            ["NJ",10,"Campbell's / Goya Foods Secaucus","Goya Foods","Jersey City",40.7680,-74.0620,5,"~900","Packaged Foods & Beverages"],
+
+            // NEW MEXICO (NM)
+            ["NM",1,"Intel Rio Rancho (Fab 9 & Fab 11X)","Intel","Rio Rancho",35.2280,-106.6650,2,"~3,300","3D Advanced Semiconductor Packaging (Foveros)"],
+            ["NM",2,"Honeywell Aerospace Albuquerque","Honeywell","Albuquerque",35.1420,-106.5980,0,"~1,100","Avionics Displays & Defense Electronics"],
+            ["NM",3,"HF Sinclair Navajo Refinery","HF Sinclair","Artesia",32.8450,-104.3920,6,"~500","Gasoline, Diesel & Renewable Diesel"],
+            ["NM",4,"Raytheon Dine Facility","RTX (Raytheon)","Farmington",36.7350,-108.1680,0,"~450","Missile & Defense Electronic Assemblies"],
+            ["NM",5,"General Mills Albuquerque","General Mills","Albuquerque",35.1580,-106.6050,5,"~550","Cereals & Packaged Snacks"],
+            ["NM",6,"Southwest Cheese Clovis","Glanbia / DFA","Clovis",34.3650,-103.1850,5,"~650","Cheddar Cheese & Whey Protein"],
+            ["NM",7,"Boeing Albuquerque Operations","Boeing","Albuquerque",35.0480,-106.5820,0,"~500","Directed Energy & Space Systems"],
+            ["NM",8,"Virgin Galactic Gateway to Space","Virgin Galactic","Truth or Consequences",32.9900,-106.9750,0,"~400","Suborbital Spacecraft Assembly & Ops"],
+            ["NM",9,"Stampede Meat Sunland Park","Stampede Meat","Sunland Park",31.8150,-106.5920,5,"~1,200","Prepared Protein & Culinary Products"],
+            ["NM",10,"Arcosa Wind Towers Belen","Arcosa","Belen",34.6520,-106.7680,4,"~350","Steel Wind Turbine Towers"],
+
+            // NEW YORK (NY)
+            ["NY",1,"GlobalFoundries Fab 8 Malta","GlobalFoundries","Malta",42.9680,-73.7580,2,"~3,000","300mm Semiconductor Wafers"],
+            ["NY",2,"Corning Incorporated Painted Post / Sullivan Park","Corning","Corning",42.1428,-77.0547,7,"~4,500","Gorilla Glass, Optical Fiber & Ceramic Substrates"],
+            ["NY",3,"Regeneron Pharmaceuticals Rensselaer","Regeneron","Rensselaer",42.6320,-73.7180,3,"~4,200","Biologic Therapeutics & Monoclonal Antibodies"],
+            ["NY",4,"Lockheed Martin Owego","Lockheed Martin","Owego",42.1150,-76.2280,0,"~3,200","Naval Helicopters, Avionics & Defense Systems"],
+            ["NY",5,"IBM Poughkeepsie Manufacturing","IBM","Poughkeepsie",41.6520,-73.9280,2,"~3,500","IBM Z Mainframes & Quantum Systems"],
+            ["NY",6,"Tesla Gigafactory New York","Tesla","Buffalo",42.8520,-78.8320,2,"~1,900","Superchargers, Solar Roof & Dojo Supercomputer"],
+            ["NY",7,"General Motors Tonawanda Propulsion","General Motors","Buffalo",42.9780,-78.9120,1,"~1,500","V8 & Next-Gen Propulsion Engines"],
+            ["NY",8,"Moog Inc. East Aurora","Moog","East Aurora",42.7720,-78.6380,0,"~3,000","Aerospace & Defense Flight Control Actuators"],
+            ["NY",9,"Alstom Hornell Railcar Plant","Alstom","Hornell",42.3250,-77.6580,4,"~1,400","Acela High-Speed Trains & Transit Railcars"],
+            ["NY",10,"Chobani New Berlin Plant","Chobani","South Edmeston",42.6850,-75.3180,5,"~1,100","Greek Yogurt & Dairy Products"],
+
+            // NORTH CAROLINA (NC)
+            ["NC",1,"Toyota Battery Manufacturing NC","Toyota","Liberty",35.8750,-79.5680,1,"~5,000","Hybrid & EV Lithium-Ion Batteries"],
+            ["NC",2,"Daimler Truck Cleveland / Mt. Holly","Daimler Truck","Cleveland",35.7350,-80.6680,1,"~4,200","Freightliner Heavy-Duty Semi Trucks"],
+            ["NC",3,"Smithfield Foods Tar Heel Plant","Smithfield","Tar Heel",34.7350,-78.7920,5,"~4,800","World's Largest Pork Processing Plant"],
+            ["NC",4,"Novo Nordisk Clayton Campus","Novo Nordisk","Clayton",35.6520,-78.4250,3,"~3,500","GLP-1 & Diabetes Biopharmaceuticals"],
+            ["NC",5,"Caterpillar Sanford & Clayton","Caterpillar","Sanford",35.5076,-79.1672,4,"~2,800","Skid Steers, Compact Track & Wheel Loaders"],
+            ["NC",6,"John Deere Kernersville Works","John Deere","Kernersville",36.1199,-80.0736,4,"~1,800","Hydraulic Excavators"],
+            ["NC",7,"GE Aerospace Durham / Wilmington","GE Aerospace","Wilmington",34.3320,-77.9320,0,"~2,100","Jet Engine Rotating Parts & Nuclear Fuel"],
+            ["NC",8,"R.J. Reynolds Tobaccoville","BAT","Tobaccoville",36.2450,-80.3780,9,"~2,200","Consumer Tobacco & Vapor Products"],
+            ["NC",9,"Corning Optical Fiber Wilmington","Corning","Wilmington",34.2650,-77.8820,2,"~1,500","Optical Fiber & Cable"],
+            ["NC",10,"Wolfspeed Durham / Siler City","Wolfspeed","Siler City",35.7250,-79.4520,2,"~1,800","Silicon Carbide Semiconductor Wafers"],
+
+            // NORTH DAKOTA (ND)
+            ["ND",1,"Bobcat Gwinner Manufacturing","Doosan Bobcat","Gwinner",46.2255,-97.6615,4,"~1,700","Skid Steer & Compact Track Loaders"],
+            ["ND",2,"CNH Industrial Fargo Plant","CNH Industrial","Fargo",46.8858,-96.8355,4,"~1,100","Steiger & T9 4WD Tractors, Wheel Loaders"],
+            ["ND",3,"Bobcat Bismarck Manufacturing","Doosan Bobcat","Bismarck",46.8016,-100.7573,4,"~800","Compact Excavators & Attachments"],
+            ["ND",4,"Marathon Mandan Refinery","Marathon Petroleum","Mandan",46.8420,-100.8850,6,"~350","Gasoline, Diesel & Jet Fuel"],
+            ["ND",5,"American Crystal Sugar Hillsboro","American Crystal","Hillsboro",47.4120,-97.0620,5,"~450","Refined Beet Sugar"],
+            ["ND",6,"Marvin Windows Fargo / Grafton","Marvin","Fargo",46.8920,-96.8580,9,"~850","Composite Windows & Doors"],
+            ["ND",7,"LM Wind Power Grand Forks","GE Vernova","Grand Forks",47.9250,-97.0820,4,"~750","Wind Turbine Blades"],
+            ["ND",8,"John Deere Electronic Solutions","John Deere","Fargo",46.8980,-96.8250,2,"~700","Ruggedized Ag & Construction Electronics"],
+            ["ND",9,"Cavendish Farms Jamestown","Cavendish Farms","Jamestown",46.9050,-98.6650,5,"~450","Frozen Potato Products"],
+            ["ND",10,"Northrop Grumman New Town","Northrop Grumman","New Town",47.9810,-102.4910,0,"~350","Defense Electronics & Cable Harnesses"],
+
+            // OHIO (OH)
+            ["OH",1,"Honda Marysville & East Liberty Plants","Honda","Marysville",40.2923,-83.5048,1,"~6,500","Accord, CR-V, Acura Integra, MDX, EV Hub"],
+            ["OH",2,"Stellantis Toledo Assembly Complex","Stellantis","Toledo",41.6939,-83.5245,1,"~5,800","Jeep Wrangler, Jeep Gladiator"],
+            ["OH",3,"GE Aerospace Evendale HQ & Plant","GE Aerospace","Evendale",39.2450,-84.4320,0,"~7,500","Commercial & Military Jet Engines"],
+            ["OH",4,"Cleveland-Cliffs Middletown Works","Cleveland-Cliffs","Middletown",39.4950,-84.3820,7,"~2,500","Automotive Carbon & Coated Sheet Steel"],
+            ["OH",5,"Ford Ohio Assembly Plant","Ford","Avon Lake",41.4912,-82.0650,1,"~1,800","Super Duty Chassis Cab & Commercial Vans"],
+            ["OH",6,"Ultium Cells Warren (Lordstown)","GM / LG Energy","Warren",41.1580,-80.8650,1,"~2,200","EV Lithium-Ion Battery Cells"],
+            ["OH",7,"Procter & Gamble Lima / Cincinnati","Procter & Gamble","Lima",40.7180,-84.1280,9,"~1,800","Tide, Downy & Household Products"],
+            ["OH",8,"First Solar Perrysburg / Lake Township","First Solar","Perrysburg",41.5450,-83.5780,2,"~2,600","Thin-Film Solar Photovoltaic Modules"],
+            ["OH",9,"Whirlpool Clyde & Findlay Plants","Whirlpool","Clyde",41.3050,-82.9780,9,"~3,200","Washing Machines & Dishwashers"],
+            ["OH",10,"General Dynamics Lima Tank Plant","General Dynamics","Lima",40.7150,-84.1250,0,"~1,100","M1A2 Abrams Main Battle Tanks"],
+
+            // OKLAHOMA (OK)
+            ["OK",1,"Tinker Air Force Base Air Logistics","U.S. Air Force","Midwest City",35.4150,-97.3850,0,"~12,000","Aircraft & Jet Engine Depot Manufacturing/Overhaul"],
+            ["OK",2,"Goodyear Tire Lawton Plant","Goodyear","Lawton",34.6280,-98.4850,1,"~2,400","Passenger & Light Truck Tires"],
+            ["OK",3,"AAON Inc. Tulsa Manufacturing","AAON","Tulsa",36.1480,-96.0280,4,"~2,500","Commercial HVAC & Data Center Cooling"],
+            ["OK",4,"Ditch Witch Perry Campus","Toro (Ditch Witch)","Perry",36.2901,-97.2881,4,"~1,500","Directional Drills, Trenchers & Utility Gear"],
+            ["OK",5,"Phillips 66 Ponca City Refinery","Phillips 66","Ponca City",36.6850,-97.0920,6,"~850","Gasoline, Diesel & Jet Fuel"],
+            ["OK",6,"Seaboard Foods Guymon","Seaboard Foods","Guymon",36.6950,-101.4720,5,"~2,700","Pork Processing"],
+            ["OK",7,"Spirit AeroSystems Tulsa","Spirit AeroSystems","Tulsa",36.2020,-95.8850,0,"~1,600","Boeing 737/787 Wing Components"],
+            ["OK",8,"Valero Ardmore Refinery","Valero","Ardmore",34.1850,-97.1050,6,"~450","Refined Fuels & Asphalt"],
+            ["OK",9,"IC Bus (Navistar) Tulsa","Navistar","Tulsa",36.2050,-95.8920,1,"~1,400","Electric & Diesel School Buses"],
+            ["OK",10,"Georgia-Pacific Muskogee Mill","Georgia-Pacific","Muskogee",35.7580,-95.3250,9,"~850","Tissue, Napkins & Paper Towels"],
+
+            // OREGON (OR)
+            ["OR",1,"Intel Ronler Acres & Aloha Campuses","Intel","Hillsboro",45.5420,-122.9150,2,"~22,000","Leading-Edge Logic R&D & 18A Semiconductor Fabs"],
+            ["OR",2,"Daimler Truck Portland Plant","Daimler Truck","Portland",45.5650,-122.7120,1,"~1,600","Western Star & Electric Freightliner Trucks"],
+            ["OR",3,"Precision Castparts Portland","Berkshire Hathaway","Portland",45.4580,-122.6180,0,"~2,800","Aerospace Structural Investment Castings"],
+            ["OR",4,"Lam Research Tualatin","Lam Research","Tualatin",45.3820,-122.7920,2,"~2,500","Semiconductor Etch & Deposition Equipment"],
+            ["OR",5,"Boeing Portland Fabrication","Boeing","Gresham",45.5280,-122.4680,0,"~1,600","Complex Machined Aircraft Parts & Gears"],
+            ["OR",6,"Microchip Technology Gresham","Microchip","Gresham",45.5150,-122.4520,2,"~1,100","Analog & Mixed-Signal Wafers"],
+            ["OR",7,"ATI Specialty Alloys Millersburg","ATI","Millersburg",44.6780,-123.0620,7,"~1,200","Zirconium, Titanium & Specialty Metals"],
+            ["OR",8,"Tillamook County Creamery","Tillamook","Tillamook",45.4850,-123.8420,5,"~950","Cheese, Ice Cream & Dairy Products"],
+            ["OR",9,"Lamb Weston Boardman","Lamb Weston","Boardman",45.8450,-119.6580,5,"~1,100","Frozen Potato Products"],
+            ["OR",10,"Gunderson Marine & Iron","Greenbrier / Gunderson","Portland",45.5520,-122.7280,8,"~900","Marine Barges & Heavy Steel Structures"],
+
+            // PENNSYLVANIA (PA)
+            ["PA",1,"Merck & Co. West Point Campus","Merck","West Point",40.2150,-75.2980,3,"~10,000","Vaccines & Biopharmaceuticals"],
+            ["PA",2,"Boeing Ridley Park Rotorcraft","Boeing","Ridley Park",39.8650,-75.3250,0,"~4,600","CH-47 Chinook & V-22 Osprey Fuselages"],
+            ["PA",3,"U.S. Steel Mon Valley Works","U.S. Steel","Braddock",40.3950,-79.8580,7,"~3,000","Integrated Flat-Rolled Carbon Steel"],
+            ["PA",4,"The Hershey Company Hershey","Hershey","Hershey",40.2850,-76.6520,5,"~3,200","Chocolate & Confectionery Products"],
+            ["PA",5,"Mack Trucks Lehigh Valley Ops","Volvo Group","Macungie",40.5150,-75.5580,1,"~2,800","Mack Heavy-Duty Class 8 Trucks"],
+            ["PA",6,"JLG Industries McConnellsburg","Oshkosh (JLG)","McConnellsburg",39.9323,-77.9989,4,"~2,500","Aerial Boom Lifts & Telehandlers"],
+            ["PA",7,"Shell Polymers Monaca","Shell","Monaca",40.6650,-80.3420,6,"~950","Polyethylene Plastics Petrochemical Complex"],
+            ["PA",8,"Monroe Energy Trainer Refinery","Delta Air Lines","Trainer",39.8250,-75.3980,6,"~650","Jet Fuel, Gasoline & Diesel"],
+            ["PA",9,"Wabtec Erie Locomotive Plant","Wabtec","Erie",42.1480,-80.0250,4,"~1,800","Freight Locomotives & Rail Propulsion"],
+            ["PA",10,"Volvo CE Shippensburg","Volvo CE","Shippensburg",40.0506,-77.5203,4,"~1,100","Excavators, Wheel Loaders & Compactors"],
+
+            // RHODE ISLAND (RI)
+            ["RI",1,"General Dynamics Electric Boat Quonset","General Dynamics","North Kingstown",41.5920,-71.4180,8,"~6,500","Nuclear Submarine Hull Cylinders & Modules"],
+            ["RI",2,"Amgen Rhode Island West Greenwich","Amgen","West Greenwich",41.6350,-71.5680,3,"~1,200","Biologics & Next-Gen Biomanufacturing"],
+            ["RI",3,"Raytheon Portsmouth Facility","RTX (Raytheon)","Portsmouth",41.5850,-71.2780,0,"~1,400","Undersea Warfare, Sonar & Naval Combat Systems"],
+            ["RI",4,"Toray Plastics America","Toray","North Kingstown",41.5980,-71.4350,6,"~700","Polypropylene & Polyester Packaging Films"],
+            ["RI",5,"Hexagon Manufacturing Intelligence","Hexagon","North Kingstown",41.5880,-71.4280,2,"~550","Coordinate Measuring Machines & Metrology"],
+            ["RI",6,"Taco Comfort Solutions Cranston","Taco","Cranston",41.7850,-71.4380,4,"~550","Hydronic Heating & Cooling Pumps"],
+            ["RI",7,"Sub-Zero / Blount Fine Foods","Blount Fine Foods","Warren",41.7350,-71.2820,5,"~650","Artisan Soups, Sauces & Entrees"],
+            ["RI",8,"A.T. Cross / Swarovski Cranston","Swarovski","Cranston",41.7680,-71.4520,9,"~450","Precision Crystal & Consumer Goods"],
+            ["RI",9,"Regent Craft Quonset","Regent","North Kingstown",41.5950,-71.4120,8,"~350","All-Electric Seaglider Marine Vessels"],
+            ["RI",10,"Greystone of Lincoln","Greystone","Lincoln",41.9150,-71.4350,1,"~400","Precision Machined Automotive & Defense Parts"],
+
+            // SOUTH CAROLINA (SC)
+            ["SC",1,"BMW Group Plant Spartanburg","BMW","Greer",34.8938,-82.1819,1,"~11,000","X3, X4, X5, X6, X7, XM SUVs"],
+            ["SC",2,"Boeing South Carolina","Boeing","North Charleston",32.8850,-80.0320,0,"~7,500","787 Dreamliner Final Assembly"],
+            ["SC",3,"Michelin North America Greenville/Lexington","Michelin","Lexington",33.9650,-81.2150,1,"~4,500","Passenger, Commercial & Earthmover Tires"],
+            ["SC",4,"Volvo Cars Charleston Plant","Volvo Cars","Ridgeville",33.0956,-80.2683,1,"~2,500","Volvo EX90 & Polestar 3 EVs"],
+            ["SC",5,"Mercedes-Benz Vans Charleston","Mercedes-Benz","Ladson",32.9765,-80.1045,1,"~1,700","Sprinter & eSprinter Commercial Vans"],
+            ["SC",6,"Nucor Steel Berkeley","Nucor","Huger",33.0250,-79.8850,7,"~1,100","Sheet & Structural Beam Steel"],
+            ["SC",7,"GE Vernova Greenville Gas Turbines","GE Vernova","Greenville",34.8250,-82.2850,4,"~3,000","Heavy-Duty Power Generation Gas Turbines"],
+            ["SC",8,"Lockheed Martin Greenville","Lockheed Martin","Greenville",34.7580,-82.3780,0,"~1,400","F-16 Fighting Falcon Fighter Jets"],
+            ["SC",9,"Robert Bosch Charleston","Bosch","North Charleston",32.8980,-80.0680,1,"~1,600","EV Motors, Fuel Injection & Powertrain"],
+            ["SC",10,"Scout Motors Blythewood","Scout Motors (VW)","Blythewood",34.2150,-80.9750,1,"~2,000","Electric SUVs & Pickup Trucks (Ramp-up)"],
+
+            // SOUTH DAKOTA (SD)
+            ["SD",1,"Smithfield Foods Sioux Falls","Smithfield","Sioux Falls",43.5620,-96.7180,5,"~3,700","Pork Processing & Packaged Meats"],
+            ["SD",2,"Daktronics Brookings","Daktronics","Brookings",44.3250,-96.7680,2,"~1,800","LED Scoreboards & Digital Displays"],
+            ["SD",3,"3M Brookings Medical Plant","3M (Solventum)","Brookings",44.3150,-96.7520,3,"~1,100","Medical Tapes, Dressings & Surgical Products"],
+            ["SD",4,"Raven Industries Sioux Falls","CNH (Raven)","Sioux Falls",43.5750,-96.7350,2,"~950","Precision Agriculture Autonomy & Electronics"],
+            ["SD",5,"Bel Brands USA Brookings","Bel Group","Brookings",44.3280,-96.7420,5,"~450","Mini Babybel Cheese"],
+            ["SD",6,"3M Aberdeen Plant","3M","Aberdeen",45.4750,-98.4580,9,"~700","N95 Respirators & Personal Safety Gear"],
+            ["SD",7,"Terex Utilities Watertown","Terex","Watertown",44.9150,-97.1450,4,"~650","Bucket Trucks & Digger Derricks"],
+            ["SD",8,"Larson Manufacturing Brookings","Fortune Brands","Brookings",44.3050,-96.7750,9,"~750","Storm Doors & Windows"],
+            ["SD",9,"DemKota Ranch Beef Aberdeen","DemKota","Aberdeen",45.4620,-98.4150,5,"~600","Beef Processing"],
+            ["SD",10,"Trail King Industries Mitchell","Trail King","Mitchell",43.7150,-98.0250,4,"~500","Heavy-Haul Commercial Trailers"],
+
+            // TENNESSEE (TN)
+            ["TN",1,"Nissan Smyrna Vehicle Assembly","Nissan","Smyrna",35.9896,-86.4947,1,"~6,700","Rogue, Pathfinder, Murano, Infiniti QX60"],
+            ["TN",2,"Eastman Chemical Kingsport","Eastman","Kingsport",36.5250,-82.5380,6,"~6,800","Specialty Plastics, Fibers & Chemicals"],
+            ["TN",3,"Volkswagen Chattanooga Assembly","Volkswagen","Chattanooga",35.0764,-85.1342,1,"~5,500","Atlas, Atlas Cross Sport, ID.4 EV"],
+            ["TN",4,"GM Spring Hill Manufacturing","General Motors","Spring Hill",35.7226,-86.9499,1,"~4,000","Cadillac Lyriq, Vistiq, Blazer"],
+            ["TN",5,"BlueOval City Stanton","Ford / SK On","Stanton",35.4480,-89.4250,1,"~4,500","Next-Gen Electric Trucks & Batteries"],
+            ["TN",6,"Y-12 National Security Complex","NNSA / CNS","Oak Ridge",35.9850,-84.2580,0,"~7,500","Defense Nuclear Security Manufacturing"],
+            ["TN",7,"DENSO Manufacturing Tennessee","DENSO","Maryville",35.7850,-83.9520,1,"~4,500","Automotive Electronics, Inverters & Starters"],
+            ["TN",8,"Smith & Nephew Memphis","Smith & Nephew","Memphis",35.0550,-89.9150,3,"~2,800","Orthopedic Reconstruction & Trauma Implants"],
+            ["TN",9,"A. O. Smith Ashland City","A. O. Smith","Ashland City",36.2750,-87.0680,4,"~1,500","Residential & Commercial Water Heaters"],
+            ["TN",10,"Jack Daniel Distillery Lynchburg","Brown-Forman","Lynchburg",35.2840,-86.3680,5,"~800","Tennessee Whiskey"],
+
+            // TEXAS (TX)
+            ["TX",1,"Tesla Gigafactory Texas","Tesla","Austin",30.2225,-97.6171,1,"~22,000","Model Y, Cybertruck, 4680 Battery Cells"],
+            ["TX",2,"Lockheed Martin Fort Worth","Lockheed Martin","Fort Worth",32.7750,-97.4420,0,"~18,000","F-35 Lightning II Fighter Jets"],
+            ["TX",3,"Samsung Austin Semiconductor & Taylor","Samsung","Austin",30.3750,-97.6380,2,"~6,500","Logic & Foundry Semiconductor Wafers"],
+            ["TX",4,"GM Arlington Assembly","General Motors","Arlington",32.7357,-97.0725,1,"~5,500","Tahoe, Suburban, Yukon, Escalade"],
+            ["TX",5,"SpaceX Starbase Boca Chica","SpaceX","Brownsville",25.9970,-97.1560,0,"~3,800","Starship & Super Heavy Rockets"],
+            ["TX",6,"Toyota Motor Manufacturing Texas","Toyota","San Antonio",29.2662,-98.5446,1,"~3,800","Toyota Tundra & Sequoia"],
+            ["TX",7,"Texas Instruments Richardson & Sherman","Texas Instruments","Richardson",32.9950,-96.7150,2,"~4,500","300mm Analog & Embedded Processing Wafers"],
+            ["TX",8,"Motiva Port Arthur Refinery","Motiva (Aramco)","Port Arthur",29.8850,-93.9680,6,"~2,000","North America's Largest Refinery (636k bpd)"],
+            ["TX",9,"ExxonMobil Baytown Complex","ExxonMobil","Baytown",29.7450,-95.0120,6,"~4,000","Refined Fuels, Olefins & Chemical Plants"],
+            ["TX",10,"Bell Textron Amarillo / Fort Worth","Textron","Amarillo",35.2280,-101.7050,0,"~3,500","V-22 Osprey, V-280 Valor & Military Helicopters"],
+
+            // UTAH (UT)
+            ["UT",1,"Northrop Grumman Promontory & Roy","Northrop Grumman","Corinne",41.6520,-112.4420,0,"~6,500","SLS Solid Rocket Boosters & Sentinel ICBMs"],
+            ["UT",2,"L3Harris Salt Lake City","L3Harris","Salt Lake City",40.7680,-111.9580,0,"~4,500","Broadband Defense Communications Systems"],
+            ["UT",3,"Texas Instruments Lehi (LFAB)","Texas Instruments","Lehi",40.4250,-111.8820,2,"~1,800","300mm Analog & Embedded Semiconductors"],
+            ["UT",4,"Merit Medical South Jordan","Merit Medical","South Jordan",40.5620,-111.9380,3,"~2,500","Interventional Cardiology & Endoscopy Devices"],
+            ["UT",5,"Autoliv Ogden & Promontory","Autoliv","Ogden",41.2580,-112.0120,1,"~2,800","Automotive Airbags & Inflators"],
+            ["UT",6,"Edwards Lifesciences Draper","Edwards Lifesciences","Draper",40.5250,-111.8950,3,"~1,600","Heart Valve & Critical Care Components"],
+            ["UT",7,"Nucor Steel Utah","Nucor","Plymouth",41.8750,-112.1450,7,"~650","Steel Bar & Structural Shapes"],
+            ["UT",8,"Hexcel Salt Lake City","Hexcel","West Valley City",40.6850,-112.0250,0,"~1,200","Aerospace Carbon Fiber & Composites"],
+            ["UT",9,"BD (Becton Dickinson) Sandy","BD","Sandy",40.5780,-111.8920,3,"~1,400","IV Catheters & Vascular Access Devices"],
+            ["UT",10,"Schreiber Foods Logan","Schreiber Foods","Logan",41.7350,-111.8520,5,"~1,100","Cheese, Cream Cheese & Yogurt"],
+
+            // VERMONT (VT)
+            ["VT",1,"GlobalFoundries Fab 9 Essex Junction","GlobalFoundries","Essex Junction",44.4850,-73.1120,2,"~2,000","RF, Silicon Photonics & Specialty Semiconductors"],
+            ["VT",2,"Collins Aerospace Vergennes","RTX (Collins)","Vergennes",44.1680,-73.2520,0,"~1,000","Aircraft Health & Fuel Measurement Systems"],
+            ["VT",3,"General Dynamics Armament Burlington","General Dynamics","Williston",44.4420,-73.1180,0,"~750","Aircraft Gatling Guns & Defense Armaments"],
+            ["VT",4,"GE Aerospace Rutland","GE Aerospace","Rutland",43.5980,-72.9720,0,"~1,100","Jet Engine Compressor Airfoils & Blades"],
+            ["VT",5,"Ben & Jerry's Waterbury & St. Albans","Unilever","Waterbury",44.3520,-72.7420,5,"~700","Super-Premium Ice Cream"],
+            ["VT",6,"BETA Technologies South Burlington","BETA Technologies","South Burlington",44.4680,-73.1520,0,"~650","ALIA Electric Vertical Takeoff Aircraft"],
+            ["VT",7,"Keurig Dr Pepper Essex / Waterbury","Keurig Dr Pepper","Essex",44.5020,-73.0850,5,"~600","Coffee Roasting & K-Cup Pods"],
+            ["VT",8,"Cabot Creamery Cabot","Agri-Mark","Cabot",44.4020,-72.3120,5,"~550","Cheddar Cheese & Butter"],
+            ["VT",9,"Darn Tough Vermont Northfield","Cabot Hosiery","Northfield",44.1480,-72.6580,9,"~450","Merino Wool Performance Socks"],
+            ["VT",10,"Mack Molding Arlington","Mack Group","Arlington",43.0720,-73.1580,9,"~400","Medical & Industrial Custom Molding"],
+
+            // VIRGINIA (VA)
+            ["VA",1,"Huntington Ingalls Newport News Shipbuilding","HII","Newport News",36.9850,-76.4380,8,"~25,000","Nuclear Aircraft Carriers & Submarines"],
+            ["VA",2,"Volvo Trucks New River Valley","Volvo Group","Dublin",37.1050,-80.6920,1,"~3,800","Volvo VNL & VNR Heavy-Duty Semi Trucks"],
+            ["VA",3,"BAE Systems Norfolk Ship Repair","BAE Systems","Norfolk",36.8350,-76.2920,8,"~2,200","U.S. Navy Warship Maintenance & Modernization"],
+            ["VA",4,"BWX Technologies Lynchburg","BWXT","Lynchburg",37.3920,-79.0850,0,"~3,200","Naval Nuclear Reactors & Fuel"],
+            ["VA",5,"Micron Technology Manassas","Micron","Manassas",38.7580,-77.5150,2,"~1,600","Automotive & Industrial Memory Chips"],
+            ["VA",6,"Altria Philip Morris Manufacturing","Altria","Richmond",37.4750,-77.4380,9,"~2,800","Consumer Tobacco & Smoke-Free Products"],
+            ["VA",7,"Liebherr Mining Equipment","Liebherr","Newport News",37.1319,-76.5067,4,"~900","Ultra-Class Mining Haul Trucks"],
+            ["VA",8,"DuPont Spruance Plant","DuPont","Richmond",37.4380,-77.4280,6,"~2,000","Kevlar, Nomex & Tyvek Protective Materials"],
+            ["VA",9,"Merck & Co. Elkton Plant","Merck","Elkton",38.4050,-78.6380,3,"~1,300","Vaccines & Pharmaceutical Active Ingredients"],
+            ["VA",10,"Smithfield Foods Smithfield","Smithfield","Smithfield",36.9820,-76.6320,5,"~2,400","Pork Processing & Packaged Meats"],
+
+            // WASHINGTON (WA)
+            ["WA",1,"Boeing Everett Factory","Boeing","Everett",47.9250,-122.2720,0,"~30,000","767, 777, 777X Widebody Aircraft"],
+            ["WA",2,"Boeing Renton Factory","Boeing","Renton",47.4980,-122.2080,0,"~12,000","737 MAX & P-8 Poseidon Aircraft"],
+            ["WA",3,"Puget Sound Naval Shipyard","U.S. Navy","Bremerton",47.5580,-122.6420,8,"~14,000","Nuclear Carrier & Submarine Overhaul"],
+            ["WA",4,"SpaceX Starlink Redmond","SpaceX","Redmond",47.6950,-122.0350,2,"~2,500","Starlink Satellites & User Terminals"],
+            ["WA",5,"Blue Origin Kent Manufacturing","Blue Origin","Kent",47.4120,-122.2480,0,"~3,500","Rocket Engines & Spacecraft Development"],
+            ["WA",6,"PACCAR Kenworth Renton","PACCAR","Renton",47.4850,-122.2180,1,"~1,400","Kenworth Heavy-Duty Class 8 Trucks"],
+            ["WA",7,"BP Cherry Point Refinery","BP","Blaine",48.8850,-122.7420,6,"~1,000","Gasoline, Jet Fuel & Calcined Coke (250k bpd)"],
+            ["WA",8,"Genie (Terex) Moses Lake","Terex (Genie)","Moses Lake",47.1856,-119.3183,4,"~1,200","Aerial Boom & Scissor Lifts"],
+            ["WA",9,"Schweitzer Engineering Laboratories","SEL","Pullman",46.7520,-117.1680,2,"~2,800","Digital Power Grid Protection Relays"],
+            ["WA",10,"Kaiser Aluminum Trentwood","Kaiser Aluminum","Spokane Valley",47.6850,-117.2450,7,"~1,000","Aerospace & Industrial Aluminum Plate"],
+
+            // WEST VIRGINIA (WV)
+            ["WV",1,"Toyota Motor Manufacturing West Virginia","Toyota","Buffalo",38.6180,-81.9750,1,"~2,000","Engines, Hybrid Transaxles & Electric Drive Units"],
+            ["WV",2,"Constellium Rolled Products Ravenswood","Constellium","Ravenswood",38.9280,-81.7750,7,"~1,200","Aerospace & Defense Aluminum Plate"],
+            ["WV",3,"Chemours Washington Works","Chemours","Washington",39.2680,-81.6720,6,"~950","Teflon Fluoropolymers & Specialty Plastics"],
+            ["WV",4,"Nucor Steel West Virginia","Nucor","Apple Grove",38.6720,-82.1650,7,"~900","Next-Gen Low-Carbon Sheet Steel Mill"],
+            ["WV",5,"Northrop Grumman Allegany Ballistics","Northrop Grumman","Rocket Center",39.5620,-78.8380,0,"~1,600","Tactical Rocket Motors & Defense Composites"],
+            ["WV",6,"Dow Institute & South Charleston","Dow","South Charleston",38.3680,-81.7020,6,"~850","Specialty Chemicals & Polyols"],
+            ["WV",7,"Procter & Gamble Tabler Station","Procter & Gamble","Inwood",39.3880,-78.0250,9,"~1,800","Pantene, Bounce & Personal Care Products"],
+            ["WV",8,"Pilgrim's Pride Moorefield","Pilgrim's","Moorefield",39.0620,-78.9720,5,"~1,200","Poultry Processing"],
+            ["WV",9,"Form Energy Weirton Factory","Form Energy","Weirton",40.4150,-80.5850,2,"~750","Multi-Day Iron-Air Grid Storage Batteries"],
+            ["WV",10,"Cleveland-Cliffs Weirton","Cleveland-Cliffs","Weirton",40.4220,-80.5920,7,"~800","Tinplate & Electrical Transformer Steel"],
+
+            // WISCONSIN (WI)
+            ["WI",1,"Oshkosh Defense Manufacturing","Oshkosh Corp","Oshkosh",44.0020,-88.5580,0,"~4,500","JLTV, HEMTT & Next-Gen Postal Delivery Vehicles"],
+            ["WI",2,"Kohler Co. Kohler Campus","Kohler","Kohler",43.7380,-87.7820,9,"~5,500","Plumbing Fixtures, Engines & Power Generators"],
+            ["WI",3,"Fincantieri Marinette Marine","Fincantieri","Marinette",45.1020,-87.6150,8,"~2,500","U.S. Navy Constellation-Class Frigates"],
+            ["WI",4,"Mercury Marine Fond du Lac","Brunswick","Fond du Lac",43.7820,-88.4850,8,"~4,000","Outboard & Sterndrive Marine Engines"],
+            ["WI",5,"GE HealthCare Waukesha","GE HealthCare","Waukesha",43.0450,-88.2150,3,"~3,200","CT, MRI & Medical Imaging Systems"],
+            ["WI",6,"Komatsu South Harbor Campus","Komatsu","Milwaukee",43.0189,-87.9084,4,"~1,600","P&H Electric Rope Shovels & Mining Drills"],
+            ["WI",7,"CNH Industrial Racine Plant","CNH Industrial","Racine",42.7261,-87.7829,4,"~1,200","Case IH Magnum & New Holland T8 Tractors"],
+            ["WI",8,"SC Johnson Waxdale Plant","SC Johnson","Mount Pleasant",42.7250,-87.8950,9,"~1,500","Home Cleaning & Pest Control Products"],
+            ["WI",9,"Harley-Davidson Menomonee Falls","Harley-Davidson","Menomonee Falls",43.1780,-88.1450,1,"~1,100","Motorcycle Powertrains & Engines"],
+            ["WI",10,"Caterpillar South Milwaukee","Caterpillar","South Milwaukee",42.9095,-87.8615,4,"~900","Ultra-Class Surface Mining Shovels & Draglines"],
+
+            // WYOMING (WY)
+            ["WY",1,"HF Sinclair Sinclair Refinery","HF Sinclair","Sinclair",41.7820,-107.1180,6,"~450","Gasoline, Diesel & Asphalt"],
+            ["WY",2,"Tata Chemicals Green River","Tata Chemicals","Green River",41.6150,-109.7850,6,"~600","Natural Soda Ash Processing"],
+            ["WY",3,"Genesis Alkali Westvaco","Genesis Energy","Green River",41.6250,-109.8120,6,"~950","Soda Ash & Sodium Bicarbonate"],
+            ["WY",4,"Sisecam Wyoming Green River","Sisecam","Green River",41.6450,-109.7650,6,"~500","Soda Ash Manufacturing"],
+            ["WY",5,"HF Sinclair Cheyenne Renewable Diesel","HF Sinclair","Cheyenne",41.1250,-104.7920,6,"~280","Renewable Diesel Biofuels"],
+            ["WY",6,"Dyno Nobel Cheyenne Plant","Dyno Nobel","Cheyenne",41.1320,-104.9250,6,"~250","Industrial Nitrogen & Mining Explosives"],
+            ["WY",7,"Magpul Industries Cheyenne","Magpul","Cheyenne",41.1580,-104.8650,9,"~350","Polymer Firearms Accessories & Gear"],
+            ["WY",8,"Weatherby Inc. Sheridan","Weatherby","Sheridan",44.8150,-106.9520,0,"~150","Precision Hunting Rifles & Firearms"],
+            ["WY",9,"L&H Industrial Gillette","L&H Industrial","Gillette",44.2850,-105.4820,4,"~380","Heavy Mining Machinery Components & Draglines"],
+            ["WY",10,"Wyoming Refining Company Newcastle","Par Pacific","Newcastle",43.8520,-104.2120,6,"~140","Gasoline, Diesel & Jet Fuel"]
+        ];
+
+        // Hydrate compact rows into full plant objects
+        const PLANTS = RAW_PLANTS.map((r, idx) => ({
+            id: idx + 1,
+            state: r[0],
+            stateName: STATE_NAMES[r[0]],
+            rank: r[1],
+            name: r[2],
+            company: r[3],
+            city: r[4],
+            lat: r[5],
+            lng: r[6],
+            sector: SECTORS[r[7]].name,
+            sectorColor: SECTORS[r[7]].color,
+            employees: r[8],
+            products: r[9]
+        }));
+
+        // ============================================================
+        // 3. STATE & KEYLESS MAP INITIALIZATION
+        // ============================================================
+        const DEFAULT_CENTER = [39.5, -96.5];
+        const DEFAULT_ZOOM = 4;
+
+        let selectedState = "ALL";
+        let selectedSector = null; // null = all sectors
+        let searchQuery = "";
+        let activePlantId = null;
+
+        // Keyless Basemap Layers (NO API Keys, NO CartoDB)
+        const osmStandard = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 19
+        });
+
+        const esriWorldStreet = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom',
+            maxZoom: 19
+        });
+
+        const esriLightGray = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+            maxZoom: 16
+        });
+
+        const map = L.map('map', {
+            center: DEFAULT_CENTER,
+            zoom: DEFAULT_ZOOM,
+            minZoom: 3,
+            maxZoom: 18,
+            layers: [osmStandard]
+        });
+
+        // Bottom-right Basemap Layer Control
+        L.control.layers({
+            "OpenStreetMap Standard": osmStandard,
+            "Esri World Street Map": esriWorldStreet,
+            "Esri Light Gray Canvas": esriLightGray
+        }, null, { position: 'bottomright' }).addTo(map);
+
+        // MarkerClusterGroup with dark industrial styling
+        const markersCluster = L.markerClusterGroup({
+            showCoverageOnHover: false,
+            maxClusterRadius: 48,
+            spiderfyOnMaxZoom: true,
+            disableClusteringAtZoom: 10,
+            iconCreateFunction: function(cluster) {
+                const count = cluster.getChildCount();
+                let sizeClass = 'cluster-sm';
+                let dim = 34;
+                if (count >= 50) { sizeClass = 'cluster-lg'; dim = 50; }
+                else if (count >= 15) { sizeClass = 'cluster-md'; dim = 42; }
+                return L.divIcon({
+                    html: `<div class="cluster-badge ${sizeClass}">${count}</div>`,
+                    className: 'custom-cluster-icon',
+                    iconSize: L.point(dim, dim)
+                });
+            }
+        }).addTo(map);
+
+        const markerMap = new Map();
+
+        // ============================================================
+        // 4. DOM REFERENCES
+        // ============================================================
+        const sidebarEl = document.getElementById('sidebar');
+        const mobileBackdropEl = document.getElementById('mobile-backdrop');
+        const mobileToggleBtn = document.getElementById('mobile-toggle-btn');
+        const closeSidebarBtn = document.getElementById('close-sidebar-btn');
+        const mobileCountBadgeEl = document.getElementById('mobile-count-badge');
+
+        const statPlantsEl = document.getElementById('stat-plants');
+        const statStatesEl = document.getElementById('stat-states');
+        const statTopSectorEl = document.getElementById('stat-top-sector');
+
+        const stateSelectEl = document.getElementById('state-select');
+        const resetFiltersBtn = document.getElementById('reset-filters-btn');
+        const searchInputEl = document.getElementById('search-input');
+        const clearSearchBtn = document.getElementById('clear-search-btn');
+        const sectorPillsEl = document.getElementById('sector-pills');
+        const plantListEl = document.getElementById('plant-list');
+
+        const resetViewBtn = document.getElementById('reset-view-btn');
+        const jumpAkBtn = document.getElementById('jump-ak-btn');
+        const jumpHiBtn = document.getElementById('jump-hi-btn');
+
+        // Populate State Dropdown Alphabetically
+        Object.entries(STATE_NAMES)
+            .sort((a, b) => a[1].localeCompare(b[1]))
+            .forEach(([code, name]) => {
+                const opt = document.createElement('option');
+                opt.value = code;
+                opt.textContent = `${name} (${code}) — Top 10`;
+                stateSelectEl.appendChild(opt);
+            });
+
+        // ============================================================
+        // 5. HELPER FUNCTIONS
+        // ============================================================
+        function createPopupHTML(plant) {
+            return `
+                <div class="bg-white">
+                    <div class="h-1.5 w-full" style="background-color: ${plant.sectorColor};"></div>
+                    <div class="p-4">
+                        <div class="flex flex-wrap items-center gap-1.5 mb-2.5 pr-5">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-extrabold bg-slate-900 text-amber-400 shadow-sm">
+                                #${plant.rank} in ${plant.state}
+                            </span>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold text-white" style="background-color: ${plant.sectorColor};">
+                                ${plant.sector}
+                            </span>
+                        </div>
+                        <h3 class="text-sm font-bold text-slate-900 leading-snug mb-1">${plant.name}</h3>
+                        <div class="text-xs font-semibold text-slate-700 mb-1">${plant.company}</div>
+                        <div class="flex items-center justify-between text-xs text-slate-500 font-medium mb-3">
+                            <span class="flex items-center gap-1">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                                ${plant.city}, ${plant.state}
+                            </span>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-bold text-[11px]">
+                                ${plant.employees} emp.
+                            </span>
+                        </div>
+                        <div class="pt-2.5 border-t border-slate-100">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Primary Products</div>
+                            <p class="text-xs text-slate-800 font-medium leading-relaxed">${plant.products}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function createCustomMarkerIcon(color, isActive = false) {
+            return L.divIcon({
+                className: 'plant-marker-wrapper',
+                html: `<div class="plant-marker-dot ${isActive ? 'active' : ''}" style="background-color: ${color};"></div>`,
+                iconSize: [22, 22],
+                iconAnchor: [11, 11],
+                popupAnchor: [0, -10]
+            });
+        }
+
+        function getFilteredPlants() {
+            const q = searchQuery.trim().toLowerCase();
+            const list = PLANTS.filter(p => {
+                if (selectedState !== "ALL" && p.state !== selectedState) return false;
+                if (selectedSector && p.sector !== selectedSector) return false;
+                if (!q) return true;
+                return (
+                    p.name.toLowerCase().includes(q) ||
+                    p.company.toLowerCase().includes(q) ||
+                    p.city.toLowerCase().includes(q) ||
+                    p.state.toLowerCase().includes(q) ||
+                    p.stateName.toLowerCase().includes(q) ||
+                    p.sector.toLowerCase().includes(q) ||
+                    p.products.toLowerCase().includes(q)
+                );
+            });
+
+            // Sort by state alphabetically, then rank #1 to #10
+            list.sort((a, b) => {
+                if (a.stateName !== b.stateName) return a.stateName.localeCompare(b.stateName);
+                return a.rank - b.rank;
+            });
+            return list;
+        }
+
+        function setMobileDrawer(open) {
+            if (open) {
+                sidebarEl.classList.remove('-translate-x-full');
+                mobileBackdropEl.classList.remove('hidden');
+            } else {
+                sidebarEl.classList.add('-translate-x-full');
+                mobileBackdropEl.classList.add('hidden');
+            }
+        }
+
+        // ============================================================
+        // 6. RENDER FUNCTIONS
+        // ============================================================
+        function renderSectorPills() {
+            sectorPillsEl.innerHTML = SECTORS.map(sec => {
+                const isSelected = selectedSector === sec.name;
+                return `
+                    <button
+                        data-sector="${sec.name}"
+                        class="sector-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                            isSelected
+                                ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                                : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-100'
+                        }"
+                    >
+                        <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${sec.color};"></span>
+                        <span>${sec.name}</span>
+                    </button>
+                `;
+            }).join('');
+
+            document.querySelectorAll('.sector-pill').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const sec = btn.getAttribute('data-sector');
+                    selectedSector = (selectedSector === sec) ? null : sec;
+                    updateAll();
+                });
+            });
+        }
+
+        function renderPlantsAndMarkers(shouldFitBounds = false) {
+            const filtered = getFilteredPlants();
+
+            // 1. Update Summary Stats Bar
+            const uniqueStates = new Set(filtered.map(p => p.state)).size;
+            statPlantsEl.textContent = filtered.length;
+            statStatesEl.textContent = uniqueStates;
+            mobileCountBadgeEl.textContent = filtered.length;
+
+            if (filtered.length > 0) {
+                const counts = {};
+                filtered.forEach(p => { counts[p.sector] = (counts[p.sector] || 0) + 1; });
+                const topSector = Object.entries(counts).sort((a, b) => b[1] - a[1])[0][0];
+                statTopSectorEl.textContent = topSector.split(' & ')[0];
+                statTopSectorEl.title = topSector;
+            } else {
+                statTopSectorEl.textContent = "—";
+            }
+
+            // 2. Update Clustered Markers
+            markersCluster.clearLayers();
+            markerMap.clear();
+
+            const newMarkers = [];
+            filtered.forEach(plant => {
+                const marker = L.marker([plant.lat, plant.lng], {
+                    icon: createCustomMarkerIcon(plant.sectorColor, plant.id === activePlantId)
+                });
+                marker.bindPopup(createPopupHTML(plant), { maxWidth: 315 });
+                marker.on('click', () => {
+                    activePlantId = plant.id;
+                    highlightActiveCard(plant.id);
+                });
+                newMarkers.push(marker);
+                markerMap.set(plant.id, marker);
+            });
+            markersCluster.addLayers(newMarkers);
+
+            if (shouldFitBounds && filtered.length > 0) {
+                const bounds = L.latLngBounds(filtered.map(p => [p.lat, p.lng]));
+                map.fitBounds(bounds, { padding: [50, 50], maxZoom: 9, animate: true });
+            }
+
+            // 3. Render Sidebar List
+            if (filtered.length === 0) {
+                plantListEl.innerHTML = `
+                    <div class="flex flex-col items-center justify-center py-12 px-4 text-center">
+                        <div class="w-12 h-12 rounded-full bg-slate-200/80 text-slate-400 flex items-center justify-center mb-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        </div>
+                        <p class="text-sm font-bold text-slate-700">No matching plants</p>
+                        <p class="text-xs text-slate-500 mt-1">Try adjusting your search or clicking "Reset".</p>
+                    </div>
+                `;
+                return;
+            }
+
+            plantListEl.innerHTML = filtered.map(plant => {
+                const isActive = plant.id === activePlantId;
+                return `
+                    <div
+                        data-id="${plant.id}"
+                        class="plant-card group relative overflow-hidden rounded-xl border transition-all cursor-pointer pl-3.5 pr-3 py-3 ${
+                            isActive
+                                ? 'bg-amber-50/80 border-amber-500 shadow-sm'
+                                : 'bg-white border-slate-200/90 hover:border-slate-300 hover:shadow-sm'
+                        }"
+                    >
+                        <div class="absolute inset-y-0 left-0 w-1.5" style="background-color: ${plant.sectorColor};"></div>
+                        <div class="flex items-start justify-between gap-2 mb-1 pl-1">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <span class="shrink-0 px-1.5 py-0.5 rounded bg-slate-900 text-amber-400 text-[10px] font-extrabold">#${plant.rank} ${plant.state}</span>
+                                <h3 class="text-xs sm:text-sm font-bold text-slate-900 truncate">${plant.name}</h3>
+                            </div>
+                            <span class="shrink-0 text-[10px] font-bold text-slate-600 bg-slate-100 px-1.5 py-0.5 rounded">${plant.employees}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium mb-1 pl-1">
+                            <span class="text-slate-700 font-semibold truncate">${plant.company}</span>
+                            <span class="text-slate-300">&bull;</span>
+                            <span class="shrink-0">${plant.city}, ${plant.state}</span>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 pl-1">
+                            <p class="text-[11px] text-slate-500 truncate">${plant.products}</p>
+                            <span class="shrink-0 w-2 h-2 rounded-full" style="background-color: ${plant.sectorColor};" title="${plant.sector}"></span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.querySelectorAll('.plant-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const id = Number(card.getAttribute('data-id'));
+                    focusPlant(id);
+                });
+            });
+        }
+
+        function highlightActiveCard(id) {
+            document.querySelectorAll('.plant-card').forEach(card => {
+                const cardId = Number(card.getAttribute('data-id'));
+                if (cardId === id) {
+                    card.classList.remove('bg-white', 'border-slate-200/90');
+                    card.classList.add('bg-amber-50/80', 'border-amber-500', 'shadow-sm');
+                } else {
+                    card.classList.remove('bg-amber-50/80', 'border-amber-500', 'shadow-sm');
+                    card.classList.add('bg-white', 'border-slate-200/90');
+                }
+            });
+        }
+
+        function focusPlant(id) {
+            const plant = PLANTS.find(p => p.id === id);
+            const marker = markerMap.get(id);
+            if (!plant || !marker) return;
+
+            activePlantId = id;
+            highlightActiveCard(id);
+
+            if (window.innerWidth < 768) {
+                setMobileDrawer(false);
+            }
+
+            // Zoom in to break any cluster, then open popup
+            markersCluster.zoomToShowLayer(marker, () => {
+                map.flyTo([plant.lat, plant.lng], Math.max(map.getZoom(), 11), {
+                    duration: 0.9,
+                    easeLinearity: 0.25
+                });
+                setTimeout(() => {
+                    marker.openPopup();
+                }, 350);
+            });
+        }
+
+        function updateAll(fitBounds = false) {
+            renderSectorPills();
+            renderPlantsAndMarkers(fitBounds);
+        }
+
+        // ============================================================
+        // 7. EVENT LISTENERS
+        // ============================================================
+        stateSelectEl.addEventListener('change', (e) => {
+            selectedState = e.target.value;
+            activePlantId = null;
+            map.closePopup();
+            if (selectedState === "ALL") {
+                updateAll(false);
+                map.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { duration: 0.9 });
+            } else {
+                updateAll(true);
+            }
+        });
+
+        searchInputEl.addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            clearSearchBtn.classList.toggle('hidden', searchQuery.length === 0);
+            renderPlantsAndMarkers(false);
+        });
+
+        clearSearchBtn.addEventListener('click', () => {
+            searchQuery = "";
+            searchInputEl.value = "";
+            clearSearchBtn.classList.add('hidden');
+            renderPlantsAndMarkers(false);
+            searchInputEl.focus();
+        });
+
+        resetFiltersBtn.addEventListener('click', () => {
+            selectedState = "ALL";
+            stateSelectEl.value = "ALL";
+            selectedSector = null;
+            searchQuery = "";
+            searchInputEl.value = "";
+            clearSearchBtn.classList.add('hidden');
+            activePlantId = null;
+            map.closePopup();
+            updateAll(false);
+            map.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { duration: 0.9 });
+        });
+
+        resetViewBtn.addEventListener('click', () => {
+            map.closePopup();
+            map.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { duration: 0.9 });
+        });
+
+        jumpAkBtn.addEventListener('click', () => {
+            selectedState = "AK";
+            stateSelectEl.value = "AK";
+            map.closePopup();
+            updateAll(true);
+        });
+
+        jumpHiBtn.addEventListener('click', () => {
+            selectedState = "HI";
+            stateSelectEl.value = "HI";
+            map.closePopup();
+            updateAll(true);
+        });
+
+        mobileToggleBtn.addEventListener('click', () => setMobileDrawer(true));
+        closeSidebarBtn.addEventListener('click', () => setMobileDrawer(false));
+        mobileBackdropEl.addEventListener('click', () => setMobileDrawer(false));
+
+        window.addEventListener('resize', () => {
+            map.invalidateSize();
+        });
+
+        // Initial Render
+        updateAll(false);
+    </script>
+<!-- Back to infographics home -->
+<a href="../index.html" id="home-link" title="All infographics" style="position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:10000;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9999px;background:rgba(15,23,42,.88);color:#fff;font:600 12px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25);backdrop-filter:blur(4px)">&larr; All infographics</a>
+</body>
+</html>

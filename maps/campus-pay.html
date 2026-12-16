@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>U.S. Mid-Career Engineer Compensation Map — Flagship Tech Campuses</title>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom scrollbar for dark dashboard */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #0f172a;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+
+        /* Leaflet dark UI overrides */
+        .leaflet-container {
+            background: #0b1120;
+            font-family: 'Inter', sans-serif;
+        }
+        .leaflet-popup-content-wrapper {
+            background: rgba(15, 23, 42, 0.96);
+            color: #f8fafc;
+            border: 1px solid #334155;
+            border-radius: 0.75rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+            padding: 0;
+        }
+        .leaflet-popup-content {
+            margin: 0;
+            min-width: 270px;
+        }
+        .leaflet-popup-tip {
+            background: rgba(15, 23, 42, 0.96);
+            border: 1px solid #334155;
+        }
+        .leaflet-popup-close-button {
+            color: #94a3b8 !important;
+            padding: 8px !important;
+            font-size: 18px !important;
+        }
+        .leaflet-popup-close-button:hover {
+            color: #f8fafc !important;
+        }
+
+        /* Custom sleek campus marker */
+        .campus-pin {
+            width: 14px;
+            height: 14px;
+            border-radius: 9999px;
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.65), 0 2px 6px rgba(0, 0, 0, 0.6);
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .campus-pin:hover {
+            transform: scale(1.35);
+            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.45), 0 4px 10px rgba(0, 0, 0, 0.7);
+        }
+
+        /* Range input styling */
+        input[type="range"] {
+            accent-color: #38bdf8;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 antialiased overflow-hidden h-screen w-screen flex flex-col">
+
+    <!-- Top Header Bar -->
+    <header class="h-14 bg-slate-900/95 border-b border-slate-800 px-3 sm:px-5 flex items-center justify-between shrink-0 z-30">
+        <div class="flex items-center gap-3 min-w-0">
+            <!-- Sidebar Toggle Button -->
+            <button id="toggleSidebarBtn" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition-colors focus:outline-none focus:ring-2 focus:ring-sky-500" title="Toggle Controls & Leaderboard" aria-label="Toggle Sidebar">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path>
+                </svg>
+            </button>
+            <div class="truncate">
+                <h1 class="text-sm sm:text-base font-bold tracking-tight text-white truncate">
+                    U.S. Mid-Career Engineer Compensation Map
+                </h1>
+                <p class="text-[11px] sm:text-xs text-slate-400 truncate hidden sm:block">
+                    2026 Illustrative Estimates (6–10 Yrs Exp) • Flagship Corporate Technical Campuses &amp; R&amp;D Centers
+                </p>
+            </div>
+        </div>
+
+        <!-- Quick Basemap Switcher in Header -->
+        <div class="flex items-center gap-2 shrink-0">
+            <div class="inline-flex rounded-lg bg-slate-800 p-0.5 border border-slate-700 text-xs">
+                <button id="basemapOsmBtn" class="px-2.5 py-1.5 rounded-md font-medium bg-sky-600 text-white transition-colors">
+                    OSM
+                </button>
+                <button id="basemapSatBtn" class="px-2.5 py-1.5 rounded-md font-medium text-slate-300 hover:text-white transition-colors">
+                    Satellite
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <div class="relative flex-1 flex overflow-hidden">
+
+        <!-- Collapsible Sidebar -->
+        <aside id="sidebar" class="absolute md:relative inset-y-0 left-0 z-20 w-80 sm:w-96 bg-slate-900/95 backdrop-blur-md border-r border-slate-800 flex flex-col transition-transform duration-300 ease-in-out translate-x-0 shadow-2xl md:shadow-none">
+
+            <!-- Controls Section -->
+            <div class="p-4 border-b border-slate-800 space-y-4 shrink-0">
+                <!-- Metric Mode Switcher -->
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                        Compensation Metric
+                    </label>
+                    <div class="grid grid-cols-3 gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                        <button data-metric="totalComp" class="metric-btn px-2 py-2 rounded-lg text-xs font-semibold transition-all bg-sky-600 text-white shadow">
+                            Total Comp
+                        </button>
+                        <button data-metric="baseSalary" class="metric-btn px-2 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-slate-200">
+                            Base Only
+                        </button>
+                        <button data-metric="colAdjusted" class="metric-btn px-2 py-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-slate-200">
+                            COL-Adj.
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Opacity & Campus Markers Toggle -->
+                <div class="grid grid-cols-1 gap-3 bg-slate-950/60 p-3 rounded-xl border border-slate-800/80">
+                    <div>
+                        <div class="flex items-center justify-between text-xs mb-1">
+                            <span class="text-slate-300 font-medium">Heat Map Opacity</span>
+                            <span id="opacityValue" class="text-sky-400 font-semibold tabular-nums">65%</span>
+                        </div>
+                        <input id="opacitySlider" type="range" min="0.1" max="0.9" step="0.05" value="0.65" class="w-full h-1.5 bg-slate-700 rounded-lg cursor-pointer">
+                    </div>
+
+                    <label class="flex items-center justify-between cursor-pointer pt-1 border-t border-slate-800">
+                        <span class="text-xs font-medium text-slate-200 flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-white inline-block"></span>
+                            Flagship Campus Markers
+                        </span>
+                        <input id="campusToggle" type="checkbox" checked class="w-4 h-4 rounded border-slate-600 bg-slate-800 text-sky-500 focus:ring-sky-500 cursor-pointer">
+                    </label>
+                </div>
+
+                <!-- Quick-Jump Region Buttons -->
+                <div>
+                    <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                        Quick-Jump Regions
+                    </label>
+                    <div class="flex flex-wrap gap-1.5">
+                        <button data-jump="us" class="jump-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors">Contiguous US</button>
+                        <button data-jump="ak" class="jump-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors">Alaska</button>
+                        <button data-jump="hi" class="jump-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors">Hawaii</button>
+                        <button data-jump="bay" class="jump-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors">Bay Area</button>
+                        <button data-jump="sea" class="jump-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors">Seattle</button>
+                        <button data-jump="det" class="jump-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors">Metro Detroit</button>
+                        <button data-jump="bos" class="jump-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors">Boston</button>
+                        <button data-jump="aus" class="jump-btn px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors">Austin/TX</button>
+                    </div>
+                </div>
+
+                <!-- Search Input -->
+                <div class="relative">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <input id="searchInput" type="text" placeholder="Filter state, campus, or sector..." class="w-full pl-9 pr-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500 focus:ring-1 focus:ring-sky-500">
+                </div>
+            </div>
+
+            <!-- Ranked Leaderboard -->
+            <div class="flex-1 overflow-y-auto px-3 py-2 space-y-1.5" id="leaderboardList">
+                <!-- Populated dynamically by JavaScript -->
+            </div>
+
+            <!-- Methodology Footer -->
+            <div class="p-3 bg-slate-950/90 border-t border-slate-800 text-[10px] leading-relaxed text-slate-400 shrink-0">
+                <strong class="text-slate-300">Methodology (2026):</strong> Estimates reflect mid-career (6–10 yrs) hybrid hardware/software engineers at flagship corporate R&amp;D campuses—not statewide all-industry averages. COL-Adjusted Comp normalizes Total Comp to US Avg = 100. <strong class="text-slate-300">Illustrative estimates only, not company-reported data;</strong> company names identify campus locations.
+            </div>
+        </aside>
+
+        <!-- Map Container -->
+        <main class="flex-1 relative h-full w-full">
+            <div id="map" class="h-full w-full z-0"></div>
+
+            <!-- Floating Hover Info Card (Top Right) -->
+            <div id="hoverCard" class="hidden sm:block absolute top-4 right-4 z-10 w-72 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl p-3.5 shadow-2xl pointer-events-none transition-all">
+                <div class="text-[10px] font-semibold uppercase tracking-wider text-sky-400 mb-1">
+                    State &amp; Campus Preview
+                </div>
+                <div id="hoverContent" class="text-xs text-slate-300">
+                    Hover over any state to inspect compensation, or click a state / campus marker for full breakdown.
+                </div>
+            </div>
+
+            <!-- Dynamic Color Legend (Bottom Right) -->
+            <div id="legendCard" class="absolute bottom-5 right-4 z-10 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-2xl p-3 shadow-2xl min-w-[165px]">
+                <div id="legendTitle" class="text-[11px] font-bold text-slate-100 mb-2">
+                    Total Compensation
+                </div>
+                <div id="legendScale" class="space-y-1 text-[11px] text-slate-300">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Loading Indicator Overlay -->
+            <div id="loadingOverlay" class="absolute inset-0 z-30 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center">
+                <div class="bg-slate-900 border border-slate-700 rounded-2xl px-6 py-4 flex items-center gap-3 shadow-2xl">
+                    <div class="w-5 h-5 border-2 border-sky-400 border-t-transparent rounded-full animate-spin"></div>
+                    <span class="text-sm font-medium text-slate-200">Loading US States GeoJSON &amp; Campus Data...</span>
+                </div>
+            </div>
+
+            <!-- Error Banner (Hidden by default) -->
+            <div id="errorBanner" class="hidden absolute top-4 left-1/2 -translate-x-1/2 z-30 bg-red-950/95 border border-red-700 text-red-100 px-4 py-2.5 rounded-xl text-xs shadow-xl max-w-md text-center">
+                Unable to load US States GeoJSON boundary layer. Campus markers remain active.
+            </div>
+        </main>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <script>
+        /**
+         * =========================================================================
+         * 1. DATASET: 2026 Mid-Career (6-10 yrs) Hybrid Mech + Software Engineers at Flagship Campuses
+         *    All 50 US States + District of Columbia (51 entries)
+         * =========================================================================
+         */
+        const STATE_COMP_DATA = {
+            "Alabama": {
+                abbr: "AL", campus: "NASA Marshall / Blue Origin Engine Ops", city: "Huntsville",
+                sector: "Aerospace/Defense", lat: 34.6520, lng: -86.6750,
+                baseSalary: 132000, bonusRsu: 20000, colIndex: 91
+            },
+            "Alaska": {
+                abbr: "AK", campus: "ConocoPhillips / Alyeska Tech Center", city: "Anchorage",
+                sector: "Energy/Industrial", lat: 61.2165, lng: -149.8936,
+                baseSalary: 142000, bonusRsu: 22000, colIndex: 124
+            },
+            "Arizona": {
+                abbr: "AZ", campus: "Intel Ocotillo Campus / Honeywell", city: "Chandler",
+                sector: "Semiconductors", lat: 33.2468, lng: -111.8842,
+                baseSalary: 148000, bonusRsu: 38000, colIndex: 109
+            },
+            "Arkansas": {
+                abbr: "AR", campus: "Walmart Global Tech Campus", city: "Bentonville",
+                sector: "Big Tech", lat: 36.3651, lng: -94.2179,
+                baseSalary: 136000, bonusRsu: 32000, colIndex: 92
+            },
+            "California": {
+                abbr: "CA", campus: "Apple Park / NVIDIA Santa Clara", city: "Cupertino / Santa Clara",
+                sector: "Big Tech", lat: 37.3346, lng: -122.0090,
+                baseSalary: 185000, bonusRsu: 85000, colIndex: 170
+            },
+            "Colorado": {
+                abbr: "CO", campus: "Lockheed Martin Waterton Campus", city: "Littleton",
+                sector: "Aerospace/Defense", lat: 39.4932, lng: -105.1145,
+                baseSalary: 152000, bonusRsu: 32000, colIndex: 118
+            },
+            "Connecticut": {
+                abbr: "CT", campus: "Pratt & Whitney / Sikorsky R&D", city: "East Hartford",
+                sector: "Aerospace/Defense", lat: 41.7517, lng: -72.6285,
+                baseSalary: 146000, bonusRsu: 24000, colIndex: 115
+            },
+            "Delaware": {
+                abbr: "DE", campus: "DuPont Experimental Station / Gore", city: "Wilmington",
+                sector: "Energy/Industrial", lat: 39.7745, lng: -75.5688,
+                baseSalary: 140000, bonusRsu: 24000, colIndex: 106
+            },
+            "District of Columbia": {
+                abbr: "DC", campus: "Naval Research Lab / Palantir DC", city: "Washington, D.C.",
+                sector: "Aerospace/Defense", lat: 38.8229, lng: -77.0241,
+                baseSalary: 158000, bonusRsu: 38000, colIndex: 146
+            },
+            "Florida": {
+                abbr: "FL", campus: "SpaceX / Blue Origin / L3Harris", city: "Cape Canaveral / Melbourne",
+                sector: "Aerospace/Defense", lat: 28.4956, lng: -80.5772,
+                baseSalary: 144000, bonusRsu: 34000, colIndex: 105
+            },
+            "Georgia": {
+                abbr: "GA", campus: "NCR Voyix / Delta / GT Tech Square", city: "Atlanta",
+                sector: "Big Tech", lat: 33.7768, lng: -84.3895,
+                baseSalary: 145000, bonusRsu: 31000, colIndex: 104
+            },
+            "Hawaii": {
+                abbr: "HI", campus: "Pacific Missile Range / Booz Allen", city: "Honolulu",
+                sector: "Aerospace/Defense", lat: 21.3069, lng: -157.8583,
+                baseSalary: 144000, bonusRsu: 20000, colIndex: 162
+            },
+            "Idaho": {
+                abbr: "ID", campus: "Micron Technology HQ & R&D", city: "Boise",
+                sector: "Semiconductors", lat: 43.5284, lng: -116.1436,
+                baseSalary: 138000, bonusRsu: 30000, colIndex: 102
+            },
+            "Illinois": {
+                abbr: "IL", campus: "Abbott Park / Caterpillar Tech Center", city: "North Chicago / Peoria",
+                sector: "MedTech", lat: 42.3042, lng: -87.8936,
+                baseSalary: 146000, bonusRsu: 28000, colIndex: 108
+            },
+            "Indiana": {
+                abbr: "IN", campus: "Cummins Tech Center / Rolls-Royce", city: "Columbus / Indianapolis",
+                sector: "Auto/Mobility", lat: 39.2014, lng: -85.9214,
+                baseSalary: 130000, bonusRsu: 20000, colIndex: 90
+            },
+            "Iowa": {
+                abbr: "IA", campus: "Collins Aerospace / John Deere ISG", city: "Cedar Rapids",
+                sector: "Aerospace/Defense", lat: 42.0270, lng: -91.6441,
+                baseSalary: 128000, bonusRsu: 18000, colIndex: 89
+            },
+            "Kansas": {
+                abbr: "KS", campus: "Garmin International HQ & R&D", city: "Olathe",
+                sector: "Big Tech", lat: 38.8555, lng: -94.7995,
+                baseSalary: 134000, bonusRsu: 22000, colIndex: 93
+            },
+            "Kentucky": {
+                abbr: "KY", campus: "GE Appliances Park / Ford KTP", city: "Louisville",
+                sector: "Energy/Industrial", lat: 38.1653, lng: -85.6766,
+                baseSalary: 126000, bonusRsu: 18000, colIndex: 91
+            },
+            "Louisiana": {
+                abbr: "LA", campus: "ExxonMobil / NASA Michoud Assembly", city: "Baton Rouge / New Orleans",
+                sector: "Energy/Industrial", lat: 30.4851, lng: -91.1714,
+                baseSalary: 132000, bonusRsu: 20000, colIndex: 93
+            },
+            "Maine": {
+                abbr: "ME", campus: "IDEXX Laboratories / Bath Iron Works", city: "Westbrook",
+                sector: "MedTech", lat: 43.6815, lng: -70.3510,
+                baseSalary: 128000, bonusRsu: 17000, colIndex: 112
+            },
+            "Maryland": {
+                abbr: "MD", campus: "Johns Hopkins APL / Northrop Grumman", city: "Laurel",
+                sector: "National Lab", lat: 39.1654, lng: -76.8975,
+                baseSalary: 152000, bonusRsu: 26000, colIndex: 119
+            },
+            "Massachusetts": {
+                abbr: "MA", campus: "Boston Dynamics / MathWorks", city: "Waltham / Natick",
+                sector: "Big Tech", lat: 42.3982, lng: -71.2580,
+                baseSalary: 168000, bonusRsu: 52000, colIndex: 148
+            },
+            "Michigan": {
+                abbr: "MI", campus: "GM Global Technical Center", city: "Warren",
+                sector: "Auto/Mobility", lat: 42.5122, lng: -83.0408,
+                baseSalary: 138000, bonusRsu: 24000, colIndex: 96
+            },
+            "Minnesota": {
+                abbr: "MN", campus: "Medtronic Rice Creek / 3M Center", city: "Fridley / St. Paul",
+                sector: "MedTech", lat: 45.0955, lng: -93.2498,
+                baseSalary: 142000, bonusRsu: 26000, colIndex: 101
+            },
+            "Mississippi": {
+                abbr: "MS", campus: "NASA Stennis Space Center / Ingalls", city: "Stennis Space Center",
+                sector: "Aerospace/Defense", lat: 30.3635, lng: -89.6003,
+                baseSalary: 122000, bonusRsu: 15000, colIndex: 86
+            },
+            "Missouri": {
+                abbr: "MO", campus: "Boeing Defense & Space Campus", city: "St. Louis",
+                sector: "Aerospace/Defense", lat: 38.7654, lng: -90.3639,
+                baseSalary: 134000, bonusRsu: 20000, colIndex: 92
+            },
+            "Montana": {
+                abbr: "MT", campus: "Aurora / Oracle Bozeman R&D", city: "Bozeman",
+                sector: "Big Tech", lat: 45.6770, lng: -111.0429,
+                baseSalary: 136000, bonusRsu: 26000, colIndex: 114
+            },
+            "Nebraska": {
+                abbr: "NE", campus: "Union Pacific / Lindsay Corp Tech", city: "Omaha",
+                sector: "Energy/Industrial", lat: 41.2572, lng: -95.9345,
+                baseSalary: 126000, bonusRsu: 17000, colIndex: 91
+            },
+            "Nevada": {
+                abbr: "NV", campus: "Tesla Gigafactory Nevada / Panasonic", city: "Sparks",
+                sector: "Auto/Mobility", lat: 39.5380, lng: -119.4390,
+                baseSalary: 144000, bonusRsu: 36000, colIndex: 108
+            },
+            "New Hampshire": {
+                abbr: "NH", campus: "BAE Systems / DEKA Research", city: "Nashua / Manchester",
+                sector: "Aerospace/Defense", lat: 42.7366, lng: -71.4676,
+                baseSalary: 144000, bonusRsu: 24000, colIndex: 115
+            },
+            "New Jersey": {
+                abbr: "NJ", campus: "Nokia Bell Labs / Stryker R&D", city: "Murray Hill / Mahwah",
+                sector: "MedTech", lat: 40.6844, lng: -74.4008,
+                baseSalary: 155000, bonusRsu: 35000, colIndex: 126
+            },
+            "New Mexico": {
+                abbr: "NM", campus: "Sandia National Laboratories", city: "Albuquerque",
+                sector: "National Lab", lat: 35.0506, lng: -106.5446,
+                baseSalary: 148000, bonusRsu: 25000, colIndex: 95
+            },
+            "New York": {
+                abbr: "NY", campus: "IBM T.J. Watson / Google NYC", city: "Yorktown Heights / NYC",
+                sector: "Big Tech", lat: 41.2116, lng: -73.8027,
+                baseSalary: 174000, bonusRsu: 58000, colIndex: 165
+            },
+            "North Carolina": {
+                abbr: "NC", campus: "Cisco / Apple / Lenovo RTP Campus", city: "Research Triangle Park",
+                sector: "Big Tech", lat: 35.8992, lng: -78.8636,
+                baseSalary: 150000, bonusRsu: 38000, colIndex: 102
+            },
+            "North Dakota": {
+                abbr: "ND", campus: "John Deere Electronic Solutions", city: "Fargo",
+                sector: "Energy/Industrial", lat: 46.8997, lng: -96.8492,
+                baseSalary: 124000, bonusRsu: 16000, colIndex: 92
+            },
+            "Ohio": {
+                abbr: "OH", campus: "GE Aerospace Evendale / Honda R&D", city: "Cincinnati / Raymond",
+                sector: "Aerospace/Defense", lat: 39.2475, lng: -84.4447,
+                baseSalary: 136000, bonusRsu: 22000, colIndex: 92
+            },
+            "Oklahoma": {
+                abbr: "OK", campus: "Boeing OKC / Baker Hughes Tech", city: "Oklahoma City",
+                sector: "Aerospace/Defense", lat: 35.4148, lng: -97.4192,
+                baseSalary: 128000, bonusRsu: 18000, colIndex: 88
+            },
+            "Oregon": {
+                abbr: "OR", campus: "Intel Ronler Acres Campus", city: "Hillsboro",
+                sector: "Semiconductors", lat: 45.5425, lng: -122.9178,
+                baseSalary: 154000, bonusRsu: 44000, colIndex: 118
+            },
+            "Pennsylvania": {
+                abbr: "PA", campus: "Aurora / Robotics Row / CMU NREC", city: "Pittsburgh",
+                sector: "Auto/Mobility", lat: 40.4590, lng: -79.9746,
+                baseSalary: 146000, bonusRsu: 34000, colIndex: 97
+            },
+            "Rhode Island": {
+                abbr: "RI", campus: "Raytheon Seapower / NUWC Newport", city: "Portsmouth",
+                sector: "Aerospace/Defense", lat: 41.5835, lng: -71.2981,
+                baseSalary: 138000, bonusRsu: 20000, colIndex: 114
+            },
+            "South Carolina": {
+                abbr: "SC", campus: "BMW Group / Boeing Charleston", city: "Greer / North Charleston",
+                sector: "Auto/Mobility", lat: 34.8931, lng: -82.1782,
+                baseSalary: 132000, bonusRsu: 20000, colIndex: 94
+            },
+            "South Dakota": {
+                abbr: "SD", campus: "Daktronics / Raven Industries R&D", city: "Sioux Falls / Brookings",
+                sector: "Energy/Industrial", lat: 43.5460, lng: -96.7313,
+                baseSalary: 122000, bonusRsu: 15000, colIndex: 91
+            },
+            "Tennessee": {
+                abbr: "TN", campus: "Oak Ridge National Lab (ORNL)", city: "Oak Ridge",
+                sector: "National Lab", lat: 35.9311, lng: -84.3099,
+                baseSalary: 138000, bonusRsu: 20000, colIndex: 92
+            },
+            "Texas": {
+                abbr: "TX", campus: "Tesla Gigafactory / Apple Austin", city: "Austin",
+                sector: "Big Tech", lat: 30.2223, lng: -97.6171,
+                baseSalary: 158000, bonusRsu: 50000, colIndex: 108
+            },
+            "Utah": {
+                abbr: "UT", campus: "Adobe / Northrop Grumman Silicon Slopes", city: "Lehi",
+                sector: "Big Tech", lat: 40.4278, lng: -111.8891,
+                baseSalary: 146000, bonusRsu: 34000, colIndex: 106
+            },
+            "Vermont": {
+                abbr: "VT", campus: "BETA Technologies / GlobalFoundries", city: "South Burlington",
+                sector: "Aerospace/Defense", lat: 44.4673, lng: -73.1536,
+                baseSalary: 136000, bonusRsu: 24000, colIndex: 115
+            },
+            "Virginia": {
+                abbr: "VA", campus: "Amazon HQ2 / Northrop Grumman", city: "Arlington / Falls Church",
+                sector: "Big Tech", lat: 38.8569, lng: -77.0504,
+                baseSalary: 162000, bonusRsu: 48000, colIndex: 132
+            },
+            "Washington": {
+                abbr: "WA", campus: "Microsoft Redmond Campus", city: "Redmond",
+                sector: "Big Tech", lat: 47.6423, lng: -122.1369,
+                baseSalary: 176000, bonusRsu: 74000, colIndex: 145
+            },
+            "West Virginia": {
+                abbr: "WV", campus: "NASA IV&V / Northrop Grumman ABL", city: "Fairmont",
+                sector: "Aerospace/Defense", lat: 39.4293, lng: -80.1942,
+                baseSalary: 120000, bonusRsu: 14000, colIndex: 85
+            },
+            "Wisconsin": {
+                abbr: "WI", campus: "GE HealthCare / Rockwell Automation", city: "Waukesha / Milwaukee",
+                sector: "MedTech", lat: 43.0389, lng: -88.2070,
+                baseSalary: 134000, bonusRsu: 22000, colIndex: 95
+            },
+            "Wyoming": {
+                abbr: "WY", campus: "NCAR-Wyoming Supercomputing Center", city: "Cheyenne",
+                sector: "National Lab", lat: 41.1277, lng: -104.8965,
+                baseSalary: 128000, bonusRsu: 16000, colIndex: 95
+            }
+        };
+
+        // Precompute derived metrics (totalComp, colAdjusted) for every state
+        Object.keys(STATE_COMP_DATA).forEach(stateName => {
+            const d = STATE_COMP_DATA[stateName];
+            d.state = stateName;
+            d.totalComp = d.baseSalary + d.bonusRsu;
+            d.colAdjusted = Math.round((d.totalComp / d.colIndex) * 100);
+        });
+
+        // Sector badge color mapping
+        const SECTOR_COLORS = {
+            "Big Tech":          { bg: "bg-sky-500/20",     text: "text-sky-300",     border: "border-sky-500/40",     pin: "#38bdf8" },
+            "Auto/Mobility":     { bg: "bg-amber-500/20",   text: "text-amber-300",   border: "border-amber-500/40",   pin: "#fbbf24" },
+            "Aerospace/Defense": { bg: "bg-indigo-500/20",  text: "text-indigo-300",  border: "border-indigo-500/40",  pin: "#818cf8" },
+            "Semiconductors":    { bg: "bg-purple-500/20",  text: "text-purple-300",  border: "border-purple-500/40",  pin: "#c084fc" },
+            "MedTech":           { bg: "bg-emerald-500/20", text: "text-emerald-300", border: "border-emerald-500/40", pin: "#34d399" },
+            "Energy/Industrial": { bg: "bg-orange-500/20",  text: "text-orange-300",  border: "border-orange-500/40",  pin: "#fb923c" },
+            "National Lab":      { bg: "bg-teal-500/20",    text: "text-teal-300",    border: "border-teal-500/40",    pin: "#2dd4bf" }
+        };
+
+        // Metric configurations (perceptually uniform YlGnBu / Viridis-inspired ramp)
+        const METRIC_CONFIG = {
+            totalComp: {
+                label: "Total Compensation",
+                shortLabel: "Total Comp",
+                grades: [130000, 150000, 165000, 180000, 200000, 230000],
+                colors: ["#1e293b", "#1e3a5f", "#1d5b79", "#0d9488", "#22c55e", "#a3e635", "#fde047"]
+            },
+            baseSalary: {
+                label: "Base Salary Only",
+                shortLabel: "Base Salary",
+                grades: [125000, 135000, 145000, 155000, 165000, 175000],
+                colors: ["#1e293b", "#1e3a5f", "#1d5b79", "#0d9488", "#22c55e", "#a3e635", "#fde047"]
+            },
+            colAdjusted: {
+                label: "COL-Adjusted Total Comp",
+                shortLabel: "COL-Adjusted",
+                grades: [135000, 150000, 160000, 170000, 180000, 190000],
+                colors: ["#1e293b", "#312e81", "#4338ca", "#0284c7", "#0d9488", "#10b981", "#fde047"]
+            }
+        };
+
+        // Quick-jump region coordinates
+        const REGION_JUMPS = {
+            us:  { coords: [39.5, -98.35], zoom: 4 },
+            ak:  { coords: [63.5, -152.0], zoom: 4 },
+            hi:  { coords: [20.8, -157.0], zoom: 7 },
+            bay: { coords: [37.38, -122.05], zoom: 10 },
+            sea: { coords: [47.64, -122.15], zoom: 10 },
+            det: { coords: [42.48, -83.10], zoom: 10 },
+            bos: { coords: [42.38, -71.20], zoom: 10 },
+            aus: { coords: [30.28, -97.70], zoom: 10 }
+        };
+
+        /**
+         * =========================================================================
+         * 2. APPLICATION STATE & HELPERS
+         * =========================================================================
+         */
+        let activeMetric = "totalComp";
+        let choroplethOpacity = 0.65;
+        let showCampusMarkers = true;
+        let searchQuery = "";
+        let map, osmLayer, satLayer, geojsonLayer, campusLayerGroup;
+        const stateLayersMap = {};
+        const campusMarkersMap = {};
+
+        function formatCurrency(val) {
+            return "$" + Math.round(val).toLocaleString("en-US");
+        }
+
+        function formatCompact(val) {
+            return "$" + Math.round(val / 1000) + "k";
+        }
+
+        function getColorForValue(val, metric) {
+            const cfg = METRIC_CONFIG[metric];
+            for (let i = cfg.grades.length - 1; i >= 0; i--) {
+                if (val >= cfg.grades[i]) {
+                    return cfg.colors[i + 1];
+                }
+            }
+            return cfg.colors[0];
+        }
+
+        function buildPopupHTML(d) {
+            const sectorStyle = SECTOR_COLORS[d.sector] || SECTOR_COLORS["Big Tech"];
+            return `
+                <div class="p-4">
+                    <div class="flex items-start justify-between gap-2 mb-2 pr-4">
+                        <div>
+                            <div class="text-xs font-bold uppercase tracking-wider text-sky-400">${d.state} (${d.abbr})</div>
+                            <div class="text-sm font-bold text-white leading-snug mt-0.5">${d.campus}</div>
+                            <div class="text-[11px] text-slate-400">${d.city}</div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${sectorStyle.bg} ${sectorStyle.text} ${sectorStyle.border}">
+                            ${d.sector}
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800 text-xs">
+                        <div>
+                            <div class="text-[10px] text-slate-400">Base Salary</div>
+                            <div class="font-semibold text-slate-100 tabular-nums">${formatCurrency(d.baseSalary)}</div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] text-slate-400">Est. Bonus / RSU</div>
+                            <div class="font-semibold text-emerald-400 tabular-nums">+${formatCurrency(d.bonusRsu)}</div>
+                        </div>
+                        <div class="pt-1.5 border-t border-slate-800">
+                            <div class="text-[10px] text-slate-400">Total Comp</div>
+                            <div class="font-bold text-white text-sm tabular-nums">${formatCurrency(d.totalComp)}</div>
+                        </div>
+                        <div class="pt-1.5 border-t border-slate-800">
+                            <div class="text-[10px] text-slate-400">COL-Adjusted</div>
+                            <div class="font-bold text-sky-400 text-sm tabular-nums">${formatCurrency(d.colAdjusted)}</div>
+                        </div>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between text-[11px] text-slate-400">
+                        <span>Metro COL Index (US = 100)</span>
+                        <span class="font-semibold text-slate-200 tabular-nums">${d.colIndex}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function updateHoverCard(d) {
+            const hoverContent = document.getElementById("hoverContent");
+            if (!d) {
+                hoverContent.innerHTML = `Hover over any state to inspect compensation, or click a state / campus marker for full breakdown.`;
+                return;
+            }
+            const metricVal = d[activeMetric];
+            const metricLabel = METRIC_CONFIG[activeMetric].shortLabel;
+            hoverContent.innerHTML = `
+                <div class="flex items-baseline justify-between gap-2">
+                    <span class="text-sm font-bold text-white">${d.state}</span>
+                    <span class="text-sm font-extrabold text-sky-400 tabular-nums">${formatCurrency(metricVal)}</span>
+                </div>
+                <div class="text-[11px] text-slate-300 font-medium mt-0.5 truncate">${d.campus}</div>
+                <div class="text-[10px] text-slate-400 mb-2">${d.city} • ${d.sector}</div>
+                <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-800 text-[10px]">
+                    <div>
+                        <span class="text-slate-400 block">Base</span>
+                        <span class="font-semibold text-slate-200">${formatCompact(d.baseSalary)}</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block">Total</span>
+                        <span class="font-semibold text-slate-200">${formatCompact(d.totalComp)}</span>
+                    </div>
+                    <div>
+                        <span class="text-slate-400 block">COL (${d.colIndex})</span>
+                        <span class="font-semibold text-emerald-400">${formatCompact(d.colAdjusted)}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * =========================================================================
+         * 3. LEGEND & LEADERBOARD RENDERING
+         * =========================================================================
+         */
+        function updateLegend() {
+            const cfg = METRIC_CONFIG[activeMetric];
+            document.getElementById("legendTitle").textContent = cfg.label;
+            const scaleEl = document.getElementById("legendScale");
+            let html = "";
+
+            // Top bracket
+            const maxIdx = cfg.grades.length - 1;
+            html += `
+                <div class="flex items-center gap-2">
+                    <span class="w-3.5 h-3.5 rounded-sm shrink-0 border border-white/20" style="background:${cfg.colors[maxIdx + 1]}"></span>
+                    <span class="tabular-nums">${formatCompact(cfg.grades[maxIdx])}+</span>
+                </div>
+            `;
+
+            // Middle brackets
+            for (let i = maxIdx - 1; i >= 0; i--) {
+                html += `
+                    <div class="flex items-center gap-2">
+                        <span class="w-3.5 h-3.5 rounded-sm shrink-0 border border-white/20" style="background:${cfg.colors[i + 1]}"></span>
+                        <span class="tabular-nums">${formatCompact(cfg.grades[i])} – ${formatCompact(cfg.grades[i + 1])}</span>
+                    </div>
+                `;
+            }
+
+            // Bottom bracket
+            html += `
+                <div class="flex items-center gap-2">
+                    <span class="w-3.5 h-3.5 rounded-sm shrink-0 border border-white/20" style="background:${cfg.colors[0]}"></span>
+                    <span class="tabular-nums">&lt; ${formatCompact(cfg.grades[0])}</span>
+                </div>
+            `;
+
+            scaleEl.innerHTML = html;
+        }
+
+        function renderLeaderboard() {
+            const listEl = document.getElementById("leaderboardList");
+            const q = searchQuery.trim().toLowerCase();
+
+            const sorted = Object.values(STATE_COMP_DATA)
+                .filter(d => {
+                    if (!q) return true;
+                    return (
+                        d.state.toLowerCase().includes(q) ||
+                        d.abbr.toLowerCase().includes(q) ||
+                        d.campus.toLowerCase().includes(q) ||
+                        d.city.toLowerCase().includes(q) ||
+                        d.sector.toLowerCase().includes(q)
+                    );
+                })
+                .sort((a, b) => b[activeMetric] - a[activeMetric]);
+
+            if (sorted.length === 0) {
+                listEl.innerHTML = `<div class="text-center text-xs text-slate-500 py-8">No states or campuses match "${searchQuery}".</div>`;
+                return;
+            }
+
+            // Compute full ranks before filtering
+            const fullSorted = Object.values(STATE_COMP_DATA).sort((a, b) => b[activeMetric] - a[activeMetric]);
+            const rankMap = {};
+            fullSorted.forEach((item, idx) => { rankMap[item.state] = idx + 1; });
+
+            listEl.innerHTML = sorted.map(d => {
+                const rank = rankMap[d.state];
+                const badgeColor = getColorForValue(d[activeMetric], activeMetric);
+                return `
+                    <button data-state="${d.state}" class="leaderboard-item w-full text-left p-2.5 rounded-xl bg-slate-950/60 hover:bg-slate-800/90 border border-slate-800/80 hover:border-slate-700 transition-all flex items-center justify-between gap-2 group">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="w-6 h-6 rounded-lg text-[11px] font-bold flex items-center justify-center shrink-0 bg-slate-800 text-slate-300 group-hover:bg-sky-600 group-hover:text-white transition-colors tabular-nums">
+                                ${rank}
+                            </span>
+                            <div class="min-w-0">
+                                <div class="text-xs font-semibold text-slate-100 truncate flex items-center gap-1.5">
+                                    <span>${d.state}</span>
+                                    <span class="text-[10px] font-normal text-slate-400">(${d.abbr})</span>
+                                </div>
+                                <div class="text-[10px] text-slate-400 truncate">${d.campus}</div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="text-xs font-bold text-white tabular-nums flex items-center justify-end gap-1.5">
+                                <span class="w-2 h-2 rounded-full inline-block" style="background:${badgeColor}"></span>
+                                ${formatCompact(d[activeMetric])}
+                            </div>
+                            <div class="text-[10px] text-slate-500 tabular-nums">COL ${d.colIndex}</div>
+                        </div>
+                    </button>
+                `;
+            }).join("");
+
+            // Attach click handlers to fly to state & open popup
+            listEl.querySelectorAll(".leaderboard-item").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const stateName = btn.getAttribute("data-state");
+                    focusState(stateName);
+                    // On mobile, collapse sidebar so user sees the map
+                    if (window.innerWidth < 768) {
+                        toggleSidebar(false);
+                    }
+                });
+            });
+        }
+
+        function focusState(stateName) {
+            const d = STATE_COMP_DATA[stateName];
+            if (!d) return;
+
+            const layer = stateLayersMap[stateName];
+            if (layer) {
+                map.flyToBounds(layer.getBounds(), { padding: [40, 40], maxZoom: 7, duration: 0.9 });
+            } else {
+                map.flyTo([d.lat, d.lng], 7, { duration: 0.9 });
+            }
+
+            // Open popup at campus location
+            L.popup({ maxWidth: 320 })
+                .setLatLng([d.lat, d.lng])
+                .setContent(buildPopupHTML(d))
+                .openOn(map);
+        }
+
+        /**
+         * =========================================================================
+         * 4. MAP INITIALIZATION & LAYERS
+         * =========================================================================
+         */
+        function styleFeature(feature) {
+            const stateName = feature.properties.name;
+            const d = STATE_COMP_DATA[stateName];
+            const val = d ? d[activeMetric] : 0;
+            return {
+                fillColor: d ? getColorForValue(val, activeMetric) : "#1e293b",
+                weight: 1.2,
+                opacity: 0.85,
+                color: "#0f172a",
+                fillOpacity: choroplethOpacity
+            };
+        }
+
+        function refreshChoropleth() {
+            if (geojsonLayer) {
+                geojsonLayer.setStyle(styleFeature);
+            }
+            updateLegend();
+            renderLeaderboard();
+        }
+
+        function buildCampusMarkers() {
+            campusLayerGroup = L.layerGroup();
+
+            Object.values(STATE_COMP_DATA).forEach(d => {
+                const sectorStyle = SECTOR_COLORS[d.sector] || SECTOR_COLORS["Big Tech"];
+                const icon = L.divIcon({
+                    className: "",
+                    html: `<div class="campus-pin" style="background:${sectorStyle.pin};" title="${d.campus} (${d.city}, ${d.abbr})"></div>`,
+                    iconSize: [14, 14],
+                    iconAnchor: [7, 7]
+                });
+
+                const marker = L.marker([d.lat, d.lng], { icon })
+                    .bindPopup(buildPopupHTML(d), { maxWidth: 320 });
+
+                marker.on("mouseover", () => updateHoverCard(d));
+                marker.addTo(campusLayerGroup);
+                campusMarkersMap[d.state] = marker;
+            });
+
+            if (showCampusMarkers) {
+                campusLayerGroup.addTo(map);
+            }
+        }
+
+        async function loadGeoJSON() {
+            const url = "https://raw.githubusercontent.com/PublicaMundi/MappingAPI/master/data/geojson/us-states.json";
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error("Failed to fetch GeoJSON");
+                const geoData = await res.json();
+
+                geojsonLayer = L.geoJSON(geoData, {
+                    style: styleFeature,
+                    onEachFeature: (feature, layer) => {
+                        const stateName = feature.properties.name;
+                        const d = STATE_COMP_DATA[stateName];
+                        stateLayersMap[stateName] = layer;
+
+                        layer.on({
+                            mouseover: (e) => {
+                                const target = e.target;
+                                target.setStyle({
+                                    weight: 2.5,
+                                    color: "#38bdf8",
+                                    fillOpacity: Math.min(choroplethOpacity + 0.18, 0.95)
+                                });
+                                if (!L.Browser.ie && !L.Browser.opera && !L.Browser.edge) {
+                                    target.bringToFront();
+                                }
+                                if (d) updateHoverCard(d);
+                            },
+                            mouseout: (e) => {
+                                geojsonLayer.resetStyle(e.target);
+                                updateHoverCard(null);
+                            },
+                            click: () => {
+                                if (d) focusState(stateName);
+                            }
+                        });
+                    }
+                }).addTo(map);
+            } catch (err) {
+                console.error("GeoJSON Load Error:", err);
+                document.getElementById("errorBanner").classList.remove("hidden");
+            } finally {
+                document.getElementById("loadingOverlay").classList.add("hidden");
+            }
+        }
+
+        function initMap() {
+            map = L.map("map", {
+                center: [39.5, -98.35],
+                zoom: 4,
+                minZoom: 3,
+                maxZoom: 16,
+                zoomControl: false
+            });
+
+            // Add zoom control to bottom-left so it doesn't collide with top-right hover card
+            L.control.zoom({ position: "bottomleft" }).addTo(map);
+
+            // Keyless OpenStreetMap Standard Tiles (Default)
+            osmLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+
+            // Esri World Imagery (Satellite Toggle)
+            satLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+                maxZoom: 19,
+                attribution: 'Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics'
+            });
+
+            buildCampusMarkers();
+            loadGeoJSON();
+            updateLegend();
+            renderLeaderboard();
+        }
+
+        /**
+         * =========================================================================
+         * 5. UI EVENT LISTENERS
+         * =========================================================================
+         */
+        let sidebarOpen = window.innerWidth >= 768;
+
+        function toggleSidebar(forceState) {
+            const sidebar = document.getElementById("sidebar");
+            sidebarOpen = typeof forceState === "boolean" ? forceState : !sidebarOpen;
+
+            if (sidebarOpen) {
+                sidebar.classList.remove("-translate-x-full", "md:hidden");
+                sidebar.classList.add("translate-x-0");
+            } else {
+                sidebar.classList.add("-translate-x-full", "md:hidden");
+                sidebar.classList.remove("translate-x-0");
+            }
+
+            // Resize Leaflet map smoothly after layout transition
+            setTimeout(() => {
+                if (map) map.invalidateSize();
+            }, 310);
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            // Initialize sidebar state for mobile vs desktop
+            if (!sidebarOpen) {
+                toggleSidebar(false);
+            }
+
+            initMap();
+
+            // Sidebar toggle button
+            document.getElementById("toggleSidebarBtn").addEventListener("click", () => toggleSidebar());
+
+            // Basemap switcher
+            const osmBtn = document.getElementById("basemapOsmBtn");
+            const satBtn = document.getElementById("basemapSatBtn");
+
+            osmBtn.addEventListener("click", () => {
+                if (map.hasLayer(satLayer)) map.removeLayer(satLayer);
+                if (!map.hasLayer(osmLayer)) osmLayer.addTo(map);
+                osmBtn.classList.add("bg-sky-600", "text-white");
+                osmBtn.classList.remove("text-slate-300");
+                satBtn.classList.remove("bg-sky-600", "text-white");
+                satBtn.classList.add("text-slate-300");
+            });
+
+            satBtn.addEventListener("click", () => {
+                if (map.hasLayer(osmLayer)) map.removeLayer(osmLayer);
+                if (!map.hasLayer(satLayer)) satLayer.addTo(map);
+                satBtn.classList.add("bg-sky-600", "text-white");
+                satBtn.classList.remove("text-slate-300");
+                osmBtn.classList.remove("bg-sky-600", "text-white");
+                osmBtn.classList.add("text-slate-300");
+            });
+
+            // Metric switcher buttons
+            document.querySelectorAll(".metric-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    activeMetric = btn.getAttribute("data-metric");
+                    document.querySelectorAll(".metric-btn").forEach(b => {
+                        b.classList.remove("bg-sky-600", "text-white", "shadow");
+                        b.classList.add("text-slate-400");
+                    });
+                    btn.classList.add("bg-sky-600", "text-white", "shadow");
+                    btn.classList.remove("text-slate-400");
+                    refreshChoropleth();
+                });
+            });
+
+            // Opacity slider
+            const opacitySlider = document.getElementById("opacitySlider");
+            const opacityValue = document.getElementById("opacityValue");
+            opacitySlider.addEventListener("input", (e) => {
+                choroplethOpacity = parseFloat(e.target.value);
+                opacityValue.textContent = Math.round(choroplethOpacity * 100) + "%";
+                if (geojsonLayer) {
+                    geojsonLayer.setStyle(styleFeature);
+                }
+            });
+
+            // Campus markers checkbox
+            document.getElementById("campusToggle").addEventListener("change", (e) => {
+                showCampusMarkers = e.target.checked;
+                if (showCampusMarkers) {
+                    campusLayerGroup.addTo(map);
+                } else {
+                    map.removeLayer(campusLayerGroup);
+                }
+            });
+
+            // Quick-jump region buttons
+            document.querySelectorAll(".jump-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    const key = btn.getAttribute("data-jump");
+                    const target = REGION_JUMPS[key];
+                    if (target) {
+                        map.flyTo(target.coords, target.zoom, { duration: 0.9 });
+                        if (window.innerWidth < 768) toggleSidebar(false);
+                    }
+                });
+            });
+
+            // Search input
+            document.getElementById("searchInput").addEventListener("input", (e) => {
+                searchQuery = e.target.value;
+                renderLeaderboard();
+            });
+        });
+    </script>
+<!-- Back to infographics home -->
+<a href="../index.html" id="home-link" title="All infographics" style="position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:10000;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9999px;background:rgba(15,23,42,.88);color:#fff;font:600 12px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25);backdrop-filter:blur(4px)">&larr; All infographics</a>
+</body>
+</html>

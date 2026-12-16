@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>U.S. Largest Engineering Company Technical Campuses</title>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Leaflet.js CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <!-- Leaflet.markercluster CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" crossorigin="" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" crossorigin="" />
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js" crossorigin=""></script>
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        /* Custom sleek scrollbars */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background-color: #94a3b8;
+        }
+
+        /* Hide horizontal scrollbar on hub buttons strip */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Custom Campus Marker Styling */
+        .campus-marker-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .campus-marker-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.45);
+            transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s ease;
+            cursor: pointer;
+        }
+        .campus-marker-dot:hover,
+        .campus-marker-dot.active {
+            transform: scale(1.45);
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.6), 0 0 0 3px rgba(6, 182, 212, 0.35);
+            z-index: 1000 !important;
+        }
+
+        /* Custom Technical Dark Cluster Icons */
+        .custom-cluster-icon {
+            background: transparent;
+        }
+        .cluster-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 9999px;
+            background-color: #0f172a;
+            color: #f8fafc;
+            font-weight: 800;
+            font-family: 'Inter', sans-serif;
+            border: 3px solid #06b6d4;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.5), 0 0 0 4px rgba(6, 182, 212, 0.22);
+            transition: transform 0.16s ease;
+        }
+        .cluster-badge:hover {
+            transform: scale(1.09);
+        }
+        .cluster-sm { width: 34px; height: 34px; font-size: 12px; }
+        .cluster-md { width: 42px; height: 42px; font-size: 13px; border-color: #3b82f6; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.5), 0 0 0 4px rgba(59, 130, 246, 0.25); }
+        .cluster-lg { width: 48px; height: 48px; font-size: 14px; border-color: #22d3ee; background-color: #1e293b; }
+
+        /* Custom Leaflet Popup Styling */
+        .leaflet-popup-content-wrapper {
+            border-radius: 14px !important;
+            padding: 0 !important;
+            overflow: hidden;
+            box-shadow: 0 16px 36px -6px rgba(15, 23, 42, 0.3), 0 6px 14px -2px rgba(15, 23, 42, 0.15) !important;
+            border: 1px solid #e2e8f0;
+        }
+        .leaflet-popup-content {
+            margin: 0 !important;
+            width: 315px !important;
+            font-family: 'Inter', sans-serif !important;
+        }
+        .leaflet-popup-tip {
+            background: #ffffff !important;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+        }
+        .leaflet-container a.leaflet-popup-close-button {
+            top: 10px !important;
+            right: 10px !important;
+            color: #64748b !important;
+            font-size: 18px !important;
+            width: 24px !important;
+            height: 24px !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            transition: background-color 0.15s, color 0.15s;
+        }
+        .leaflet-container a.leaflet-popup-close-button:hover {
+            background-color: #f1f5f9;
+            color: #0f172a !important;
+        }
+
+        /* Style Leaflet Layer Control */
+        .leaflet-control-layers {
+            border-radius: 12px !important;
+            border: 1px solid #cbd5e1 !important;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.18) !important;
+            font-family: 'Inter', sans-serif !important;
+            font-size: 12px !important;
+            color: #0f172a !important;
+        }
+        .leaflet-control-layers-expanded {
+            padding: 9px 13px !important;
+        }
+        .leaflet-top.leaflet-left {
+            margin-top: 12px;
+            margin-left: 12px;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 h-screen w-screen flex flex-col overflow-hidden">
+
+    <!-- Dark Slate Top Navigation & Hub Bar -->
+    <header class="bg-[#0f172a] text-white border-b border-slate-800 px-3 sm:px-5 py-2.5 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5 z-[550] shrink-0 shadow-md">
+        <!-- Left: Brand + Mobile Drawer Toggle -->
+        <div class="flex items-center gap-3 min-w-0">
+            <button id="mobile-toggle-btn" class="lg:hidden p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-400 border border-slate-700 transition-colors cursor-pointer" aria-label="Toggle sidebar">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 text-slate-950 flex items-center justify-center shadow-md shrink-0">
+                <!-- Technical Blueprint / Microchip Icon -->
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="4" width="16" height="16" rx="2"/>
+                    <rect x="9" y="9" width="6" height="6"/>
+                    <path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/>
+                    <path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/>
+                </svg>
+            </div>
+
+            <div class="min-w-0">
+                <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-tight text-white truncate">U.S. Largest Engineering Company Technical Campuses</h1>
+                <div class="flex items-center gap-2 text-[11px] text-slate-400 font-medium mt-0.5">
+                    <span class="inline-flex items-center gap-1 text-cyan-400 font-bold">
+                        <span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>
+                        <span id="header-campus-count">83</span> Campuses
+                    </span>
+                    <span class="text-slate-600">&bull;</span>
+                    <span class="text-blue-300 font-semibold">
+                        <span id="header-workforce-count">~580,000+</span> Est. Workforce
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Quick-Jump Engineering Hub Buttons -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full py-0.5" id="hub-buttons">
+            <!-- Populated dynamically -->
+        </div>
+    </header>
+
+    <!-- Main Workspace: Sidebar + Map -->
+    <div class="flex-1 flex relative overflow-hidden">
+
+        <!-- Left Sidebar (380px on desktop, collapsible slide-over drawer on mobile) -->
+        <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 top-[62px] lg:top-0 z-[500] w-[90vw] max-w-[380px] lg:w-[380px] bg-white border-r border-slate-200 flex flex-col h-[calc(100vh-62px)] lg:h-full shrink-0 transition-transform duration-300 -translate-x-full lg:translate-x-0 shadow-2xl lg:shadow-none">
+
+            <!-- Controls Panel -->
+            <div class="p-3.5 border-b border-slate-200 bg-[#f8fafc] space-y-2.5 shrink-0">
+                <!-- Search Input -->
+                <div class="relative">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                    <input
+                        type="text"
+                        id="search-input"
+                        placeholder="Search campus, company, city, focus..."
+                        class="w-full pl-9 pr-8 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-cyan-500/30 focus:border-cyan-600 transition-all placeholder:text-slate-400 shadow-sm"
+                    >
+                    <button id="clear-search-btn" class="hidden absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 rounded-md cursor-pointer" title="Clear search">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                    </button>
+                </div>
+
+                <!-- State Dropdown + Sort Dropdown -->
+                <div class="grid grid-cols-2 gap-2">
+                    <div class="relative">
+                        <select id="state-select" class="w-full appearance-none pl-3 pr-7 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 shadow-sm cursor-pointer">
+                            <option value="ALL">All States</option>
+                        </select>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                    </div>
+                    <div class="relative">
+                        <select id="sort-select" class="w-full appearance-none pl-3 pr-7 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 shadow-sm cursor-pointer">
+                            <option value="workforce">Workforce (High–Low)</option>
+                            <option value="name">Name (A–Z)</option>
+                            <option value="state">State (A–Z)</option>
+                        </select>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                    </div>
+                </div>
+
+                <!-- Sector Filter Pills -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Engineering Sectors</span>
+                        <button id="reset-filters-btn" class="text-[11px] font-bold text-blue-600 hover:text-blue-800 transition-colors cursor-pointer">Reset Filters</button>
+                    </div>
+                    <div id="sector-pills" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto custom-scrollbar pr-0.5">
+                        <!-- Populated via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scrollable List of Campus Cards -->
+            <div id="campus-list" class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2 bg-slate-50/70">
+                <!-- Populated via JS -->
+            </div>
+        </aside>
+
+        <!-- Mobile Backdrop Overlay -->
+        <div id="mobile-backdrop" class="fixed inset-0 top-[62px] bg-slate-950/40 backdrop-blur-[1px] z-[450] hidden lg:hidden"></div>
+
+        <!-- Full-Height Interactive Map Area -->
+        <main class="relative flex-1 h-full w-full bg-slate-200">
+            <div id="map" class="w-full h-full z-10"></div>
+
+            <!-- Floating Reset View Button (Top-Right) -->
+            <div class="absolute top-3 right-3 z-[400]">
+                <button id="reset-view-btn" class="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold rounded-xl shadow-md border border-slate-200/90 transition-all active:scale-95 cursor-pointer">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-cyan-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                    Reset View
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // ============================================================
+        // 1. SECTOR PALETTE & QUICK-JUMP ENGINEERING HUBS
+        // ============================================================
+        const SECTORS = [
+            { name: "Automotive & Mobility",          color: "#2563eb" },
+            { name: "Aerospace & Defense",            color: "#4f46e5" },
+            { name: "Semiconductors & Hardware",      color: "#0891b2" },
+            { name: "Software, Cloud & AI",           color: "#7c3aed" },
+            { name: "Industrial, Robotics & Machinery", color: "#d97706" },
+            { name: "Energy, Chemicals & Materials",  color: "#059669" },
+            { name: "MedTech & Life Sciences",        color: "#e11d48" },
+            { name: "Applied R&D & National Labs",    color: "#ea580c" }
+        ];
+
+        const SECTOR_COLOR_MAP = Object.fromEntries(SECTORS.map(s => [s.name, s.color]));
+
+        const HUBS = [
+            { id: "us",      label: "US All",         center: [39.5, -96.5],   zoom: 4 },
+            { id: "sv",      label: "Silicon Valley", center: [37.40, -122.02], zoom: 10 },
+            { id: "detroit", label: "Metro Detroit",  center: [42.48, -83.25],  zoom: 10 },
+            { id: "seattle", label: "Seattle",        center: [47.65, -122.22], zoom: 10 },
+            { id: "boston",  label: "Boston",         center: [42.42, -71.22],  zoom: 10 },
+            { id: "houston", label: "Houston",        center: [29.90, -95.48],  zoom: 10 },
+            { id: "dc",      label: "D.C.",           center: [39.06, -76.95],  zoom: 9 }
+        ];
+
+        // ============================================================
+        // 2. COMPLETE DATASET OF 83 U.S. ENGINEERING TECH CAMPUSES
+        // ============================================================
+        const CAMPUSES = [
+            // 1. Automotive & Mobility (11)
+            { id: 1,  name: "General Motors Global Technical Center", company: "General Motors", sector: "Automotive & Mobility", city: "Warren", state: "MI", lat: 42.5133, lng: -83.0378, size: "600+ acres", workforce: "~20,000+", workforceNum: 20000, focus: "Wind tunnels, battery & Ultium R&D, autonomous & vehicle engineering", note: "Eero Saarinen-designed National Historic Landmark and GM's global engineering core." },
+            { id: 2,  name: "Ford Dearborn Research & Engineering Campus", company: "Ford Motor Company", sector: "Automotive & Mobility", city: "Dearborn", state: "MI", lat: 42.3016, lng: -83.2268, size: "700+ acres", workforce: "~25,000+", workforceNum: 25000, focus: "Snøhetta-designed central HQ, engineering studios, wind tunnels, proving grounds", note: "Newly transformed global product development hub anchoring Ford's Dearborn campus." },
+            { id: 3,  name: "Stellantis Chrysler Technology Center", company: "Stellantis", sector: "Automotive & Mobility", city: "Auburn Hills", state: "MI", lat: 42.6512, lng: -83.2356, size: "500 acres (5.4M sq ft)", workforce: "~12,000+", workforceNum: 12000, focus: "Indoor test track, aero-acoustic wind tunnel, EMC & propulsion labs", note: "One of the largest single-building automotive engineering complexes in North America." },
+            { id: 4,  name: "Toyota Motor North America R&D", company: "Toyota", sector: "Automotive & Mobility", city: "York Township / Ann Arbor", state: "MI", lat: 42.1322, lng: -83.6889, size: "690 acres", workforce: "~1,800+", workforceNum: 1800, focus: "North American vehicle, powertrain, battery & safety engineering", note: "Primary North American R&D headquarters for Toyota and Lexus vehicles." },
+            { id: 5,  name: "Honda R&D Americas", company: "Honda", sector: "Automotive & Mobility", city: "Raymond", state: "OH", lat: 40.3125, lng: -83.5335, size: "4,500+ acres (with TRC)", workforce: "~2,000+", workforceNum: 2000, focus: "Crash labs, aero-acoustic wind tunnel, full vehicle development", note: "Co-located with the Transportation Research Center proving grounds in central Ohio." },
+            { id: 6,  name: "Rivian Engineering & Vehicle Development", company: "Rivian", sector: "Automotive & Mobility", city: "Irvine", state: "CA", lat: 33.6515, lng: -117.7523, size: "Multi-building campus", workforce: "~3,000+", workforceNum: 3000, focus: "Software, zonal electrical architecture, battery & vehicle engineering", note: "Primary engineering hub for Rivian's R1, R2, and R3 electric vehicle platforms." },
+            { id: 7,  name: "Tesla Engineering Headquarters", company: "Tesla", sector: "Automotive & Mobility", city: "Palo Alto", state: "CA", lat: 37.3947, lng: -122.1503, size: "350,000+ sq ft", workforce: "~5,000+", workforceNum: 5000, focus: "AI, Full Self-Driving (FSD), Optimus robotics & vehicle engineering", note: "Tesla's global engineering nerve center located in the historic HP headquarters." },
+            { id: 8,  name: "Robert Bosch Technical Center", company: "Robert Bosch", sector: "Automotive & Mobility", city: "Plymouth Township", state: "MI", lat: 42.3924, lng: -83.4882, size: "100+ acres", workforce: "~1,500+", workforceNum: 1500, focus: "ADAS, electrified powertrain, braking & chassis control systems", note: "Bosch's flagship North American automotive systems engineering center." },
+            { id: 9,  name: "Cummins Technical Center", company: "Cummins", sector: "Automotive & Mobility", city: "Columbus", state: "IN", lat: 39.2055, lng: -85.9154, size: "850,000+ sq ft", workforce: "~3,500+", workforceNum: 3500, focus: "Diesel, hydrogen ICE, fuel cells & electrified commercial powertrains", note: "Global powertrain engineering hub featuring dozens of heavy-duty engine test cells." },
+            { id: 10, name: "Aptiv Technical Center", company: "Aptiv", sector: "Automotive & Mobility", city: "Troy", state: "MI", lat: 42.5488, lng: -83.1499, size: "300,000+ sq ft", workforce: "~1,500+", workforceNum: 1500, focus: "ADAS, Smart Vehicle Architecture, high-voltage & active safety", note: "North American technical headquarters for software-defined vehicle architectures." },
+            { id: 11, name: "BorgWarner Propulsion Technical Center", company: "BorgWarner", sector: "Automotive & Mobility", city: "Auburn Hills", state: "MI", lat: 42.6812, lng: -83.2415, size: "225,000+ sq ft", workforce: "~1,000+", workforceNum: 1000, focus: "E-propulsion, power electronics, inverters & thermal management", note: "Dedicated powertrain and EV propulsion development lab in Metro Detroit." },
+
+            // 2. Aerospace & Defense (20)
+            { id: 12, name: "Boeing Everett & Puget Sound Engineering", company: "Boeing", sector: "Aerospace & Defense", city: "Everett", state: "WA", lat: 47.9253, lng: -122.2718, size: "1,000+ acres", workforce: "~30,000+", workforceNum: 30000, focus: "Widebody aircraft engineering, flight test, composites & propulsion", note: "Home to the world's largest building by volume and Boeing's widebody engineering core." },
+            { id: 13, name: "Boeing Defense, Space & Security Campus", company: "Boeing", sector: "Aerospace & Defense", city: "Berkeley / St. Louis", state: "MO", lat: 38.7544, lng: -90.3435, size: "350+ acres", workforce: "~15,000+", workforceNum: 15000, focus: "Fighter aircraft, autonomous air vehicles & precision munitions", note: "Historic McDonnell Douglas campus driving F-15EX, T-7A, and MQ-25 engineering." },
+            { id: 14, name: "Lockheed Martin Aeronautics", company: "Lockheed Martin", sector: "Aerospace & Defense", city: "Fort Worth", state: "TX", lat: 32.7753, lng: -97.4418, size: "600+ acres", workforce: "~18,000+", workforceNum: 18000, focus: "F-35 stealth fighter design, avionics, flight systems & testing", note: "Primary engineering and final assembly campus for the F-35 Lightning II program." },
+            { id: 15, name: "Lockheed Martin Space Sunnyvale", company: "Lockheed Martin", sector: "Aerospace & Defense", city: "Sunnyvale", state: "CA", lat: 37.4106, lng: -122.0258, size: "400+ acres", workforce: "~5,000+", workforceNum: 5000, focus: "Satellites, missile defense, deep space & fleet ballistic systems", note: "Silicon Valley aerospace landmark with advanced satellite integration cleanrooms." },
+            { id: 16, name: "Lockheed Martin Skunk Works", company: "Lockheed Martin", sector: "Aerospace & Defense", city: "Palmdale", state: "CA", lat: 34.6294, lng: -118.0846, size: "Plant 42 Campus", workforce: "~4,500+", workforceNum: 4500, focus: "Advanced Development Programs, hypersonics & next-gen stealth aircraft", note: "Legendary rapid-prototyping division behind the U-2, SR-71, and F-117." },
+            { id: 17, name: "Lockheed Martin Space Waterton Canyon", company: "Lockheed Martin", sector: "Aerospace & Defense", city: "Littleton", state: "CO", lat: 39.4932, lng: -105.1112, size: "4,000+ acres", workforce: "~6,000+", workforceNum: 6000, focus: "Orion spacecraft, planetary probes & strategic defense systems", note: "Expansive Rocky Mountain space campus with thermal vacuum chambers and mission ops." },
+            { id: 18, name: "Northrop Grumman Space Park", company: "Northrop Grumman", sector: "Aerospace & Defense", city: "Redondo Beach", state: "CA", lat: 33.8902, lng: -118.3746, size: "110 acres", workforce: "~10,000+", workforceNum: 10000, focus: "Space telescopes, military satellites, directed energy & microelectronics", note: "Famed campus where the James Webb Space Telescope was engineered and integrated." },
+            { id: 19, name: "Northrop Grumman Mission Systems", company: "Northrop Grumman", sector: "Aerospace & Defense", city: "Linthicum", state: "MD", lat: 39.2050, lng: -76.6789, size: "Multi-campus hub", workforce: "~10,000+", workforceNum: 10000, focus: "AESA radars, electronic warfare, C4ISR & defense microelectronics", note: "Premier defense electronics and airborne sensor engineering center near BWI." },
+            { id: 20, name: "RTX / Raytheon Missiles & Defense", company: "RTX", sector: "Aerospace & Defense", city: "Tucson", state: "AZ", lat: 32.1112, lng: -110.9410, size: "1,000+ acres", workforce: "~13,000+", workforceNum: 13000, focus: "Missile defense, RF/IR seekers, guidance & propulsion engineering", note: "Southern Arizona's largest private employer and America's missile engineering hub." },
+            { id: 21, name: "RTX / Pratt & Whitney Engineering HQ", company: "RTX", sector: "Aerospace & Defense", city: "East Hartford", state: "CT", lat: 41.7519, lng: -72.6256, size: "1,000+ acres", workforce: "~11,000+", workforceNum: 11000, focus: "Jet propulsion, Geared Turbofan (GTF) & F135 military engines", note: "Century-old aerospace propulsion headquarters with advanced compressor and test rigs." },
+            { id: 22, name: "RTX / Collins Aerospace", company: "RTX", sector: "Aerospace & Defense", city: "Cedar Rapids", state: "IA", lat: 42.0298, lng: -91.6531, size: "200+ acres", workforce: "~9,000+", workforceNum: 9000, focus: "Avionics, flight decks, navigation & secure military communications", note: "Iowa's largest engineering employer, powering commercial and defense cockpits." },
+            { id: 23, name: "GE Aerospace HQ & Engineering", company: "GE Aerospace", sector: "Aerospace & Defense", city: "Evendale", state: "OH", lat: 39.2458, lng: -84.4285, size: "400+ acres", workforce: "~9,000+", workforceNum: 9000, focus: "Commercial & military turbofan design, test cells & additive manufacturing", note: "Global headquarters of GE Aerospace and birthplace of the GE9X and LEAP engines." },
+            { id: 24, name: "SpaceX HQ & Rocket Engineering", company: "SpaceX", sector: "Aerospace & Defense", city: "Hawthorne", state: "CA", lat: 33.9207, lng: -118.3280, size: "1M+ sq ft", workforce: "~7,000+", workforceNum: 7000, focus: "Falcon 9, Dragon spacecraft, Starlink & Raptor engine engineering", note: "Vertically integrated rocket engineering and mission control complex." },
+            { id: 25, name: "Blue Origin HQ & R&D Campus", company: "Blue Origin", sector: "Aerospace & Defense", city: "Kent", state: "WA", lat: 47.4106, lng: -122.2442, size: "250+ acres", workforce: "~5,000+", workforceNum: 5000, focus: "New Glenn heavy-lift launch vehicle, BE-4 engines & lunar landers", note: "Rapidly expanding Puget Sound aerospace R&D and propulsion headquarters." },
+            { id: 26, name: "General Dynamics Land Systems", company: "General Dynamics", sector: "Aerospace & Defense", city: "Sterling Heights", state: "MI", lat: 42.5768, lng: -83.0445, size: "1M+ sq ft", workforce: "~3,000+", workforceNum: 3000, focus: "Abrams main battle tank, Stryker & autonomous combat vehicles", note: "Premier armored and unmanned ground combat vehicle engineering headquarters." },
+            { id: 27, name: "General Dynamics Electric Boat", company: "General Dynamics", sector: "Aerospace & Defense", city: "Groton", state: "CT", lat: 41.3444, lng: -72.0792, size: "150+ acres", workforce: "~12,000+", workforceNum: 12000, focus: "Nuclear submarine naval architecture, acoustics & marine engineering", note: "Lead design yard for the U.S. Navy's Virginia-class and Columbia-class submarines." },
+            { id: 28, name: "Honeywell Aerospace HQ & Labs", company: "Honeywell", sector: "Aerospace & Defense", city: "Phoenix", state: "AZ", lat: 33.4372, lng: -112.0125, size: "Multi-site hub", workforce: "~6,000+", workforceNum: 6000, focus: "Avionics, auxiliary power units (APUs), propulsion & flight controls", note: "Global headquarters for Honeywell Aerospace with extensive propulsion test labs." },
+            { id: 29, name: "L3Harris Space & Airborne Systems", company: "L3Harris", sector: "Aerospace & Defense", city: "Melbourne", state: "FL", lat: 28.0836, lng: -80.6081, size: "300+ acres", workforce: "~7,000+", workforceNum: 7000, focus: "Tactical communications, space payloads, electronic warfare & ISR", note: "Anchor of Florida's Space Coast defense and satellite payload engineering ecosystem." },
+            { id: 30, name: "Rolls-Royce North America", company: "Rolls-Royce", sector: "Aerospace & Defense", city: "Indianapolis", state: "IN", lat: 39.7405, lng: -86.2122, size: "300+ acres", workforce: "~4,000+", workforceNum: 4000, focus: "Defense & aerospace gas turbine engines, hybrid-electric propulsion", note: "Largest Rolls-Royce engineering and manufacturing campus in the United States." },
+            { id: 31, name: "BAE Systems Electronic Systems", company: "BAE Systems", sector: "Aerospace & Defense", city: "Nashua", state: "NH", lat: 42.7284, lng: -71.4676, size: "Multi-building campus", workforce: "~6,000+", workforceNum: 6000, focus: "Electronic warfare, electro-optics, night vision & precision guidance", note: "New Hampshire's largest engineering employer and premier EW systems hub." },
+
+            // 3. Semiconductors & Hardware (16)
+            { id: 32, name: "Intel Ronler Acres & Jones Farm", company: "Intel", sector: "Semiconductors & Hardware", city: "Hillsboro", state: "OR", lat: 45.5428, lng: -122.9154, size: "500+ acres", workforce: "~20,000+", workforceNum: 20000, focus: "Leading-edge silicon process R&D, High-NA EUV lithography, D1X/D1D fabs", note: "Intel's global semiconductor process R&D heart and Oregon's largest corporate employer." },
+            { id: 33, name: "Intel Ocotillo Campus", company: "Intel", sector: "Semiconductors & Hardware", city: "Chandler", state: "AZ", lat: 33.2428, lng: -111.8835, size: "700+ acres", workforce: "~12,000+", workforceNum: 12000, focus: "Advanced semiconductor process engineering & high-volume 300mm fabs", note: "Massive desert silicon campus housing Fabs 12, 32, 42, 52, and 62." },
+            { id: 34, name: "NVIDIA Endeavor & Voyager Campus", company: "NVIDIA", sector: "Semiconductors & Hardware", city: "Santa Clara", state: "CA", lat: 37.3708, lng: -121.9675, size: "1.25M+ sq ft", workforce: "~12,000+", workforceNum: 12000, focus: "GPU architecture, AI accelerators, CUDA, Omniverse & robotics platforms", note: "Iconic triangular glass campuses at the epicenter of global AI hardware engineering." },
+            { id: 35, name: "Apple Park", company: "Apple", sector: "Semiconductors & Hardware", city: "Cupertino", state: "CA", lat: 37.3346, lng: -122.0090, size: "175 acres", workforce: "~12,000+", workforceNum: 12000, focus: "Apple Silicon (M/A-series), hardware engineering, industrial design & OS", note: "Foster + Partners ring-shaped headquarters housing Apple's core hardware labs." },
+            { id: 36, name: "Qualcomm Campus", company: "Qualcomm", sector: "Semiconductors & Hardware", city: "San Diego", state: "CA", lat: 32.8965, lng: -117.1960, size: "300+ acres", workforce: "~13,000+", workforceNum: 13000, focus: "5G/6G wireless, Snapdragon SoCs, RF front-end & edge AI", note: "Sprawling Sorrento Valley engineering hub driving global mobile wireless standards." },
+            { id: 37, name: "Texas Instruments North Campus", company: "Texas Instruments", sector: "Semiconductors & Hardware", city: "Dallas", state: "TX", lat: 32.9095, lng: -96.7524, size: "400+ acres", workforce: "~10,000+", workforceNum: 10000, focus: "Analog & embedded processing silicon engineering, Kilby Labs", note: "Historic headquarters where the integrated circuit was invented." },
+            { id: 38, name: "Applied Materials Campus", company: "Applied Materials", sector: "Semiconductors & Hardware", city: "Santa Clara", state: "CA", lat: 37.3812, lng: -121.9794, size: "Multi-building campus", workforce: "~6,000+", workforceNum: 6000, focus: "Semiconductor wafer fabrication equipment & materials engineering", note: "World leader in chipmaking equipment with the EPIC Center R&D hub." },
+            { id: 39, name: "Lam Research HQ & Labs", company: "Lam Research", sector: "Semiconductors & Hardware", city: "Fremont", state: "CA", lat: 37.4888, lng: -121.9465, size: "100+ acres", workforce: "~5,000+", workforceNum: 5000, focus: "Plasma etch, thin-film deposition & wafer clean equipment R&D", note: "Critical Silicon Valley wafer-fab equipment engineering complex." },
+            { id: 40, name: "KLA Corporation HQ", company: "KLA Corporation", sector: "Semiconductors & Hardware", city: "Milpitas", state: "CA", lat: 37.4125, lng: -121.9195, size: "50+ acres", workforce: "~4,000+", workforceNum: 4000, focus: "Optical inspection, metrology & semiconductor wafer process control", note: "Global headquarters for nanometer-scale chip defect inspection engineering." },
+            { id: 41, name: "KLA Ann Arbor R&D Center", company: "KLA Corporation", sector: "Semiconductors & Hardware", city: "Ann Arbor", state: "MI", lat: 42.3136, lng: -83.6942, size: "230,000 sq ft", workforce: "~700+", workforceNum: 700, focus: "AI, machine vision, software & semiconductor inspection R&D", note: "KLA's second U.S. headquarters bridging Silicon Valley chip tech with Michigan talent." },
+            { id: 42, name: "AMD Campus", company: "AMD", sector: "Semiconductors & Hardware", city: "Austin", state: "TX", lat: 30.2498, lng: -97.8612, size: "58 acres", workforce: "~5,000+", workforceNum: 5000, focus: "Ryzen/EPYC CPU & Instinct GPU silicon design and verification", note: "Major microprocessor and AI accelerator design hub in Southwest Austin." },
+            { id: 43, name: "Micron Technology HQ & R&D", company: "Micron Technology", sector: "Semiconductors & Hardware", city: "Boise", state: "ID", lat: 43.5268, lng: -116.1436, size: "800+ acres", workforce: "~6,500+", workforceNum: 6500, focus: "DRAM & NAND memory process engineering, R&D & leading-edge fabs", note: "Global R&D headquarters undergoing a massive $15B leading-edge memory fab expansion." },
+            { id: 44, name: "IBM Thomas J. Watson Research Center", company: "IBM", sector: "Semiconductors & Hardware", city: "Yorktown Heights", state: "NY", lat: 41.2117, lng: -73.8037, size: "200+ acres", workforce: "~2,500+", workforceNum: 2500, focus: "Quantum computing, AI, semiconductor physics & materials science", note: "Eero Saarinen-designed curved research laboratory housing IBM's quantum systems." },
+            { id: 45, name: "Nokia Bell Labs", company: "Nokia", sector: "Semiconductors & Hardware", city: "Murray Hill", state: "NJ", lat: 40.6838, lng: -74.4008, size: "200+ acres", workforce: "~2,000+", workforceNum: 2000, focus: "Optical networking, 6G wireless, AI & foundational telecom research", note: "Birthplace of the transistor, laser, and Unix, with 10 Nobel Prizes to its name." },
+            { id: 46, name: "Cisco Systems Campus", company: "Cisco", sector: "Semiconductors & Hardware", city: "San Jose", state: "CA", lat: 37.4084, lng: -121.9539, size: "250+ acres", workforce: "~14,000+", workforceNum: 14000, focus: "Networking silicon, core routers, cybersecurity & cloud infrastructure", note: "Vast North San Jose campus engineering the backbone of global internet traffic." },
+            { id: 47, name: "Analog Devices HQ", company: "Analog Devices", sector: "Semiconductors & Hardware", city: "Wilmington", state: "MA", lat: 42.5567, lng: -71.1589, size: "100+ acres", workforce: "~3,000+", workforceNum: 3000, focus: "Mixed-signal, RF, MEMS sensors & power management ICs", note: "Greater Boston semiconductor flagship bridging the physical and digital worlds." },
+
+            // 4. Software, Cloud & AI (7)
+            { id: 48, name: "Microsoft Redmond Campus", company: "Microsoft", sector: "Software, Cloud & AI", city: "Redmond", state: "WA", lat: 47.6423, lng: -122.1369, size: "500+ acres", workforce: "~50,000+", workforceNum: 50000, focus: "Azure cloud, AI, Windows/OS, Surface hardware & Microsoft Research", note: "One of the largest corporate engineering campuses on Earth with 100+ buildings." },
+            { id: 49, name: "Googleplex & Bay View Campus", company: "Google (Alphabet)", sector: "Software, Cloud & AI", city: "Mountain View", state: "CA", lat: 37.4220, lng: -122.0841, size: "300+ acres", workforce: "~35,000+", workforceNum: 35000, focus: "Search, DeepMind/Gemini AI, Cloud, Android & TPU silicon", note: "Flagship Silicon Valley campus featuring the dragonscale-solar Bay View complex." },
+            { id: 50, name: "Meta Menlo Park Campus", company: "Meta", sector: "Software, Cloud & AI", city: "Menlo Park", state: "CA", lat: 37.4848, lng: -122.1484, size: "250+ acres", workforce: "~20,000+", workforceNum: 20000, focus: "AI infrastructure (Llama), Reality Labs AR/VR hardware & distributed systems", note: "Frank Gehry-designed engineering campus with a 9-acre rooftop park." },
+            { id: 51, name: "Amazon Puget Sound Campus", company: "Amazon", sector: "Software, Cloud & AI", city: "Seattle / Bellevue", state: "WA", lat: 47.6156, lng: -122.3396, size: "40+ urban towers", workforce: "~55,000+", workforceNum: 55000, focus: "AWS cloud, warehouse robotics, Project Kuiper & AI engineering", note: "Massive urban tech campus anchored by the iconic Amazon Spheres." },
+            { id: 52, name: "Hewlett Packard Enterprise HQ", company: "HPE", sector: "Software, Cloud & AI", city: "Spring", state: "TX", lat: 30.1012, lng: -95.4426, size: "44 acres", workforce: "~3,000+", workforceNum: 3000, focus: "Exascale supercomputing, AI servers & enterprise edge networking", note: "Modern Houston-area headquarters housing HPE's high-performance computing teams." },
+            { id: 53, name: "Oracle Campus", company: "Oracle", sector: "Software, Cloud & AI", city: "Austin", state: "TX", lat: 30.2432, lng: -97.7215, size: "40 acres", workforce: "~5,000+", workforceNum: 5000, focus: "Oracle Cloud Infrastructure (OCI), databases & enterprise software", note: "Waterfront Lady Bird Lake engineering campus driving cloud and AI infrastructure." },
+            { id: 54, name: "Dell Technologies HQ", company: "Dell Technologies", sector: "Software, Cloud & AI", city: "Round Rock", state: "TX", lat: 30.4836, lng: -97.6656, size: "360 acres", workforce: "~13,000+", workforceNum: 13000, focus: "AI server systems, enterprise storage & client hardware engineering", note: "Expansive Central Texas campus engineering enterprise data center hardware." },
+
+            // 5. Industrial, Robotics & Machinery (10)
+            { id: 55, name: "Caterpillar Technical Center", company: "Caterpillar", sector: "Industrial, Robotics & Machinery", city: "Mossville", state: "IL", lat: 40.8225, lng: -89.5632, size: "400+ acres", workforce: "~4,000+", workforceNum: 4000, focus: "Heavy powertrain, autonomous haulage, hydraulics & materials labs", note: "Caterpillar's global R&D flagship for earthmoving, mining, and power systems." },
+            { id: 56, name: "John Deere Technology & Engineering Hub", company: "John Deere", sector: "Industrial, Robotics & Machinery", city: "Moline / Silvis", state: "IL", lat: 41.4820, lng: -90.4220, size: "700+ acres", workforce: "~5,000+", workforceNum: 5000, focus: "Precision agriculture, autonomous tractors, computer vision & controls", note: "Quad Cities engineering powerhouse driving autonomous farming machinery." },
+            { id: 57, name: "GE Research Campus", company: "GE Aerospace / Vernova", sector: "Industrial, Robotics & Machinery", city: "Niskayuna", state: "NY", lat: 42.8256, lng: -73.8825, size: "600 acres", workforce: "~2,000+", workforceNum: 2000, focus: "Central R&D for propulsion, grid tech, robotics & medical imaging", note: "America's first industrial research lab, founded in 1900 by Thomas Edison's successors." },
+            { id: 58, name: "3M Center", company: "3M", sector: "Industrial, Robotics & Machinery", city: "Maplewood", state: "MN", lat: 44.9537, lng: -92.9952, size: "409 acres", workforce: "~12,000+", workforceNum: 12000, focus: "Materials science, adhesives, abrasives, ceramics & industrial R&D", note: "Sprawling Twin Cities innovation campus home to dozens of specialized materials labs." },
+            { id: 59, name: "FANUC America HQ & Robotics Campus", company: "FANUC", sector: "Industrial, Robotics & Machinery", city: "Rochester Hills", state: "MI", lat: 42.6462, lng: -83.2145, size: "2M+ sq ft", workforce: "~1,500+", workforceNum: 1500, focus: "Industrial robotics, CNC controls & factory automation engineering", note: "North America's largest industrial robotics and factory automation engineering campus." },
+            { id: 60, name: "Boston Dynamics HQ", company: "Boston Dynamics", sector: "Industrial, Robotics & Machinery", city: "Waltham", state: "MA", lat: 42.3997, lng: -71.2602, size: "180,000+ sq ft", workforce: "~1,000+", workforceNum: 1000, focus: "Mobile manipulation, legged robotics (Atlas, Spot) & dynamic controls", note: "World-renowned robotics R&D lab pushing the frontier of agile humanoid and quadruped robots." },
+            { id: 61, name: "Rockwell Automation HQ", company: "Rockwell Automation", sector: "Industrial, Robotics & Machinery", city: "Milwaukee", state: "WI", lat: 43.0186, lng: -87.9125, size: "1.5M+ sq ft", workforce: "~4,000+", workforceNum: 4000, focus: "PLCs, industrial automation, digital twins & motion control", note: "Historic Allen-Bradley clock tower complex powering modern smart factories." },
+            { id: 62, name: "Eaton Center & Innovation Hub", company: "Eaton", sector: "Industrial, Robotics & Machinery", city: "Beachwood", state: "OH", lat: 41.4645, lng: -81.4848, size: "58 acres", workforce: "~1,500+", workforceNum: 1500, focus: "Intelligent power management, electrical grids & aerospace systems", note: "North American headquarters and power systems engineering hub." },
+            { id: 63, name: "Siemens Technology Center", company: "Siemens", sector: "Industrial, Robotics & Machinery", city: "Princeton", state: "NJ", lat: 40.3573, lng: -74.6145, size: "Research campus", workforce: "~800+", workforceNum: 800, focus: "Industrial AI, physics simulation, autonomous systems & smart grids", note: "Siemens' premier U.S. corporate research and industrial AI laboratory." },
+            { id: 64, name: "Garmin International HQ & R&D", company: "Garmin", sector: "Industrial, Robotics & Machinery", city: "Olathe", state: "KS", lat: 38.8555, lng: -94.7995, size: "100+ acres", workforce: "~4,500+", workforceNum: 4500, focus: "Aviation avionics, GPS navigation, marine electronics & wearables", note: "Integrated Kansas campus combining avionics flight-test hangars with R&D labs." },
+
+            // 6. Energy, Chemicals & Materials (7)
+            { id: 65, name: "ExxonMobil Houston Campus", company: "ExxonMobil", sector: "Energy, Chemicals & Materials", city: "Spring", state: "TX", lat: 30.0885, lng: -95.4480, size: "385 acres", workforce: "~10,000+", workforceNum: 10000, focus: "Upstream/downstream engineering, carbon capture & low-carbon energy labs", note: "Ultra-modern forested campus consolidating ExxonMobil's global technical teams." },
+            { id: 66, name: "SLB (Schlumberger) Sugar Land Campus", company: "SLB", sector: "Energy, Chemicals & Materials", city: "Sugar Land", state: "TX", lat: 29.6225, lng: -95.6030, size: "200+ acres", workforce: "~4,000+", workforceNum: 4000, focus: "Subsurface robotics, downhole sensors, geothermal & energy tech", note: "Global energy technology engineering hub with deep-well testing facilities." },
+            { id: 67, name: "Halliburton North Belt Campus", company: "Halliburton", sector: "Energy, Chemicals & Materials", city: "Houston", state: "TX", lat: 29.9396, lng: -95.3358, size: "100+ acres", workforce: "~5,000+", workforceNum: 5000, focus: "Drilling automation, fluid mechanics & reservoir engineering", note: "Major Houston engineering center for automated drilling and completion tech." },
+            { id: 68, name: "Dow Global HQ & Michigan Operations R&D", company: "Dow", sector: "Energy, Chemicals & Materials", city: "Midland", state: "MI", lat: 43.6006, lng: -84.2215, size: "1,900 acres", workforce: "~5,500+", workforceNum: 5500, focus: "Chemical engineering, specialty polymers, silicones & materials science", note: "Massive chemical R&D and manufacturing complex founded in 1897." },
+            { id: 69, name: "DuPont Experimental Station", company: "DuPont", sector: "Energy, Chemicals & Materials", city: "Wilmington", state: "DE", lat: 39.7765, lng: -75.5698, size: "150 acres", workforce: "~2,500+", workforceNum: 2500, focus: "Advanced materials, aramids (Kevlar/Nomex) & electronics chemistry", note: "Historic industrial research campus where nylon, neoprene, and Kevlar were born." },
+            { id: 70, name: "Corning Sullivan Park", company: "Corning", sector: "Energy, Chemicals & Materials", city: "Painted Post", state: "NY", lat: 42.1558, lng: -77.1455, size: "700+ acres", workforce: "~2,500+", workforceNum: 2500, focus: "Optical fiber, Gorilla Glass, precision ceramics & glass science", note: "World's premier glass and ceramics materials science research center." },
+            { id: 71, name: "Westinghouse Electric HQ", company: "Westinghouse", sector: "Energy, Chemicals & Materials", city: "Cranberry Township", state: "PA", lat: 40.6889, lng: -80.1068, size: "85 acres", workforce: "~3,500+", workforceNum: 3500, focus: "Nuclear reactor engineering (AP1000, AP300 & eVinci microreactors)", note: "Global nuclear power engineering headquarters north of Pittsburgh." },
+
+            // 7. MedTech & Life Sciences (6)
+            { id: 72, name: "Medtronic Operational HQ & R&D", company: "Medtronic", sector: "MedTech & Life Sciences", city: "Fridley", state: "MN", lat: 45.0972, lng: -93.2665, size: "100+ acres", workforce: "~6,000+", workforceNum: 6000, focus: "Cardiac devices, neurostimulation, pacemakers & surgical robotics", note: "Anchor of Minnesota's Medical Alley and global biomedical engineering leader." },
+            { id: 73, name: "Stryker Global R&D & Instruments", company: "Stryker", sector: "MedTech & Life Sciences", city: "Kalamazoo", state: "MI", lat: 42.2389, lng: -85.5685, size: "Multi-campus hub", workforce: "~4,000+", workforceNum: 4000, focus: "Orthopedic implants, surgical navigation & Mako medical robotics", note: "Global medical technology engineering hub founded in Kalamazoo." },
+            { id: 74, name: "Abbott Park", company: "Abbott", sector: "MedTech & Life Sciences", city: "North Chicago", state: "IL", lat: 42.3036, lng: -87.8935, size: "500+ acres", workforce: "~10,000+", workforceNum: 10000, focus: "Diagnostics, medical devices, neuromodulation & biomedical engineering", note: "Vast suburban Chicago campus housing Abbott's global diagnostics and R&D labs." },
+            { id: 75, name: "Intuitive Surgical HQ", company: "Intuitive Surgical", sector: "MedTech & Life Sciences", city: "Sunnyvale", state: "CA", lat: 37.3865, lng: -122.0085, size: "1M+ sq ft", workforce: "~4,500+", workforceNum: 4500, focus: "da Vinci surgical robotics, 3D vision & precision mechatronics", note: "Global leader in robotic-assisted minimally invasive surgical engineering." },
+            { id: 76, name: "GE HealthCare Research Park", company: "GE HealthCare", sector: "MedTech & Life Sciences", city: "Waukesha", state: "WI", lat: 43.0412, lng: -88.1875, size: "200+ acres", workforce: "~4,000+", workforceNum: 4000, focus: "MRI, CT, ultrasound & AI-powered medical imaging engineering", note: "Global imaging systems engineering and magnetics R&D flagship." },
+            { id: 77, name: "Merck Research Laboratories", company: "Merck & Co.", sector: "MedTech & Life Sciences", city: "West Point", state: "PA", lat: 40.2145, lng: -75.3012, size: "400+ acres", workforce: "~10,000+", workforceNum: 10000, focus: "Pharmaceutical R&D, bioprocess engineering & vaccine development", note: "Merck's largest global research and bioprocess engineering campus." },
+
+            // 8. Applied R&D & National Labs (6)
+            { id: 78, name: "NASA Jet Propulsion Laboratory (JPL)", company: "Caltech / NASA", sector: "Applied R&D & National Labs", city: "Pasadena", state: "CA", lat: 34.2013, lng: -118.1714, size: "168 acres", workforce: "~5,500+", workforceNum: 5500, focus: "Robotic planetary exploration, Mars rovers & Deep Space Network", note: "Premier robotic spaceflight engineering center managed by Caltech for NASA." },
+            { id: 79, name: "Southwest Research Institute (SwRI)", company: "SwRI", sector: "Applied R&D & National Labs", city: "San Antonio", state: "TX", lat: 29.4425, lng: -98.6132, size: "1,500+ acres", workforce: "~3,200+", workforceNum: 3200, focus: "Applied R&D in propulsion, robotics, space science & automotive", note: "One of the oldest and largest independent nonprofit applied R&D campuses in the U.S." },
+            { id: 80, name: "MIT Lincoln Laboratory", company: "MIT", sector: "Applied R&D & National Labs", city: "Lexington", state: "MA", lat: 42.4590, lng: -71.2683, size: "1.8M+ sq ft", workforce: "~4,000+", workforceNum: 4000, focus: "Radar, cybersecurity, laser communications & national defense R&D", note: "Federally funded R&D center pioneering advanced defense and aerospace prototypes." },
+            { id: 81, name: "Battelle Memorial Institute", company: "Battelle", sector: "Applied R&D & National Labs", city: "Columbus", state: "OH", lat: 39.9885, lng: -83.0195, size: "50+ acres", workforce: "~3,500+", workforceNum: 3500, focus: "Applied science, advanced materials, defense & national lab management", note: "World's largest nonprofit independent R&D organization headquartered in Columbus." },
+            { id: 82, name: "MITRE Corporation Campus", company: "MITRE", sector: "Applied R&D & National Labs", city: "McLean", state: "VA", lat: 38.9225, lng: -77.2115, size: "40+ acres", workforce: "~4,500+", workforceNum: 4500, focus: "Systems engineering, aviation, cybersecurity & federal FFRDC R&D", note: "Major D.C.-area systems engineering campus operating multiple national FFRDCs." },
+            { id: 83, name: "Draper Laboratory", company: "Draper", sector: "Applied R&D & National Labs", city: "Cambridge", state: "MA", lat: 42.3629, lng: -71.0912, size: "450,000+ sq ft", workforce: "~2,000+", workforceNum: 2000, focus: "Guidance, navigation & control (GNC), biomedical & autonomous systems", note: "Apollo Guidance Computer pioneers advancing precision navigation and microsystems." }
+        ];
+
+        // ============================================================
+        // 3. STATE & KEYLESS MAP INITIALIZATION
+        // ============================================================
+        const DEFAULT_CENTER = [39.5, -96.5];
+        const DEFAULT_ZOOM = 4;
+
+        let selectedSector = null;
+        let selectedState = "ALL";
+        let sortBy = "workforce";
+        let searchQuery = "";
+        let activeCampusId = null;
+        let activeHubId = "us";
+
+        // 100% Keyless, Free Basemaps (NO CartoDB, NO Mapbox, NO API Keys)
+        const osmStandard = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 19
+        });
+
+        const esriWorldStreet = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom',
+            maxZoom: 19
+        });
+
+        const esriLightGray = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+            maxZoom: 16
+        });
+
+        const esriSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community',
+            maxZoom: 19
+        });
+
+        // Initialize Leaflet Map
+        const map = L.map('map', {
+            center: DEFAULT_CENTER,
+            zoom: DEFAULT_ZOOM,
+            minZoom: 3,
+            maxZoom: 19,
+            layers: [osmStandard]
+        });
+
+        // Bottom-Right Basemap Layer Switcher (including Satellite View)
+        L.control.layers({
+            "OpenStreetMap Standard": osmStandard,
+            "Esri World Street Map": esriWorldStreet,
+            "Esri Light Gray Canvas": esriLightGray,
+            "Esri World Imagery (Satellite)": esriSatellite
+        }, null, { position: 'bottomright' }).addTo(map);
+
+        // MarkerClusterGroup with custom technical cluster icons
+        const markersCluster = L.markerClusterGroup({
+            showCoverageOnHover: false,
+            maxClusterRadius: 46,
+            spiderfyOnMaxZoom: true,
+            disableClusteringAtZoom: 11,
+            iconCreateFunction: function(cluster) {
+                const count = cluster.getChildCount();
+                let sizeClass = 'cluster-sm';
+                let dim = 34;
+                if (count >= 15) { sizeClass = 'cluster-lg'; dim = 48; }
+                else if (count >= 6) { sizeClass = 'cluster-md'; dim = 42; }
+                return L.divIcon({
+                    html: `<div class="cluster-badge ${sizeClass}">${count}</div>`,
+                    className: 'custom-cluster-icon',
+                    iconSize: L.point(dim, dim)
+                });
+            }
+        }).addTo(map);
+
+        const markerMap = new Map();
+
+        // ============================================================
+        // 4. DOM REFERENCES & INITIAL POPULATE
+        // ============================================================
+        const sidebarEl = document.getElementById('sidebar');
+        const mobileBackdropEl = document.getElementById('mobile-backdrop');
+        const mobileToggleBtn = document.getElementById('mobile-toggle-btn');
+
+        const headerCampusCountEl = document.getElementById('header-campus-count');
+        const headerWorkforceCountEl = document.getElementById('header-workforce-count');
+        const hubButtonsEl = document.getElementById('hub-buttons');
+
+        const searchInputEl = document.getElementById('search-input');
+        const clearSearchBtn = document.getElementById('clear-search-btn');
+        const stateSelectEl = document.getElementById('state-select');
+        const sortSelectEl = document.getElementById('sort-select');
+        const resetFiltersBtn = document.getElementById('reset-filters-btn');
+        const sectorPillsEl = document.getElementById('sector-pills');
+        const campusListEl = document.getElementById('campus-list');
+        const resetViewBtn = document.getElementById('reset-view-btn');
+
+        // Populate State Dropdown from dataset
+        const uniqueStates = [...new Set(CAMPUSES.map(c => c.state))].sort();
+        uniqueStates.forEach(st => {
+            const count = CAMPUSES.filter(c => c.state === st).length;
+            const opt = document.createElement('option');
+            opt.value = st;
+            opt.textContent = `${st} (${count})`;
+            stateSelectEl.appendChild(opt);
+        });
+
+        // ============================================================
+        // 5. HELPER FUNCTIONS
+        // ============================================================
+        function createPopupHTML(c) {
+            const color = SECTOR_COLOR_MAP[c.sector] || "#334155";
+            return `
+                <div class="bg-white">
+                    <div class="h-1.5 w-full" style="background-color: ${color};"></div>
+                    <div class="p-4">
+                        <div class="flex flex-wrap items-center gap-1.5 mb-2 pr-5">
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold text-white shadow-sm" style="background-color: ${color};">
+                                ${c.sector}
+                            </span>
+                        </div>
+                        <h3 class="text-sm font-extrabold text-slate-900 leading-snug mb-0.5">${c.name}</h3>
+                        <div class="text-xs font-semibold text-slate-700 mb-2">${c.company}</div>
+
+                        <div class="flex items-center gap-1.5 text-xs text-slate-500 font-medium mb-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                            <span>${c.city}, ${c.state}</span>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 mb-3">
+                            <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-2">
+                                <div class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Footprint</div>
+                                <div class="text-[11px] font-bold text-slate-800 mt-0.5 leading-tight">${c.size}</div>
+                            </div>
+                            <div class="bg-slate-50 border border-slate-200/80 rounded-lg p-2">
+                                <div class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Est. Workforce</div>
+                                <div class="text-[11px] font-bold text-cyan-700 mt-0.5 leading-tight">${c.workforce}</div>
+                            </div>
+                        </div>
+
+                        <div class="pt-2.5 border-t border-slate-100">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Core Engineering Focus</div>
+                            <p class="text-xs text-slate-800 font-medium leading-relaxed">${c.focus}</p>
+                        </div>
+
+                        <div class="mt-2.5 pt-2.5 border-t border-slate-100">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Campus Highlight</div>
+                            <p class="text-[11px] text-slate-600 leading-relaxed">${c.note}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function createCustomMarkerIcon(color, isActive = false) {
+            return L.divIcon({
+                className: 'campus-marker-wrapper',
+                html: `<div class="campus-marker-dot ${isActive ? 'active' : ''}" style="background-color: ${color};"></div>`,
+                iconSize: [22, 22],
+                iconAnchor: [11, 11],
+                popupAnchor: [0, -10]
+            });
+        }
+
+        function getFilteredCampuses(ignoreSector = false) {
+            const q = searchQuery.trim().toLowerCase();
+            const list = CAMPUSES.filter(c => {
+                if (selectedState !== "ALL" && c.state !== selectedState) return false;
+                if (!ignoreSector && selectedSector && c.sector !== selectedSector) return false;
+                if (!q) return true;
+                return (
+                    c.name.toLowerCase().includes(q) ||
+                    c.company.toLowerCase().includes(q) ||
+                    c.city.toLowerCase().includes(q) ||
+                    c.state.toLowerCase().includes(q) ||
+                    c.sector.toLowerCase().includes(q) ||
+                    c.focus.toLowerCase().includes(q) ||
+                    c.note.toLowerCase().includes(q)
+                );
+            });
+
+            // Apply sorting
+            if (sortBy === "workforce") {
+                list.sort((a, b) => b.workforceNum - a.workforceNum || a.name.localeCompare(b.name));
+            } else if (sortBy === "name") {
+                list.sort((a, b) => a.name.localeCompare(b.name));
+            } else if (sortBy === "state") {
+                list.sort((a, b) => a.state.localeCompare(b.state) || b.workforceNum - a.workforceNum);
+            }
+            return list;
+        }
+
+        function setMobileDrawer(open) {
+            if (open) {
+                sidebarEl.classList.remove('-translate-x-full');
+                mobileBackdropEl.classList.remove('hidden');
+            } else {
+                sidebarEl.classList.add('-translate-x-full');
+                mobileBackdropEl.classList.add('hidden');
+            }
+        }
+
+        // ============================================================
+        // 6. RENDER FUNCTIONS
+        // ============================================================
+        function renderHubButtons() {
+            hubButtonsEl.innerHTML = HUBS.map(hub => {
+                const isActive = activeHubId === hub.id;
+                return `
+                    <button
+                        data-hub="${hub.id}"
+                        class="hub-btn shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-all cursor-pointer ${
+                            isActive
+                                ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-sm'
+                                : 'bg-slate-800/90 text-slate-200 border-slate-700 hover:bg-slate-700 hover:text-white'
+                        }"
+                    >
+                        ${hub.label}
+                    </button>
+                `;
+            }).join('');
+
+            document.querySelectorAll('.hub-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const hubId = btn.getAttribute('data-hub');
+                    const hub = HUBS.find(h => h.id === hubId);
+                    if (!hub) return;
+                    activeHubId = hubId;
+                    renderHubButtons();
+                    map.closePopup();
+                    map.flyTo(hub.center, hub.zoom, { duration: 1.0 });
+                });
+            });
+        }
+
+        function renderSectorPills() {
+            // Compute live matching counts under current search & state filters
+            const baseFiltered = getFilteredCampuses(true);
+
+            sectorPillsEl.innerHTML = SECTORS.map(sec => {
+                const count = baseFiltered.filter(c => c.sector === sec.name).length;
+                const isSelected = selectedSector === sec.name;
+                return `
+                    <button
+                        data-sector="${sec.name}"
+                        class="sector-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                            isSelected
+                                ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                                : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-100'
+                        }"
+                    >
+                        <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${sec.color};"></span>
+                        <span>${sec.name}</span>
+                        <span class="text-[10px] font-bold ${isSelected ? 'text-cyan-400' : 'text-slate-400'}">${count}</span>
+                    </button>
+                `;
+            }).join('');
+
+            document.querySelectorAll('.sector-pill').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const sec = btn.getAttribute('data-sector');
+                    selectedSector = (selectedSector === sec) ? null : sec;
+                    updateAll(false);
+                });
+            });
+        }
+
+        function renderCampusesAndMarkers(shouldFitBounds = false) {
+            const filtered = getFilteredCampuses(false);
+
+            // Update Header Live Counters
+            headerCampusCountEl.textContent = filtered.length;
+            const totalWorkforce = filtered.reduce((sum, c) => sum + c.workforceNum, 0);
+            headerWorkforceCountEl.textContent = `~${totalWorkforce.toLocaleString()}+`;
+
+            // Update Clustered Markers
+            markersCluster.clearLayers();
+            markerMap.clear();
+
+            const newMarkers = [];
+            filtered.forEach(c => {
+                const color = SECTOR_COLOR_MAP[c.sector] || "#334155";
+                const marker = L.marker([c.lat, c.lng], {
+                    icon: createCustomMarkerIcon(color, c.id === activeCampusId)
+                });
+                marker.bindPopup(createPopupHTML(c), { maxWidth: 330 });
+                marker.on('click', () => {
+                    activeCampusId = c.id;
+                    highlightActiveCard(c.id);
+                });
+                newMarkers.push(marker);
+                markerMap.set(c.id, marker);
+            });
+            markersCluster.addLayers(newMarkers);
+
+            if (shouldFitBounds && filtered.length > 0) {
+                const bounds = L.latLngBounds(filtered.map(c => [c.lat, c.lng]));
+                map.fitBounds(bounds, { padding: [55, 55], maxZoom: 11, animate: true });
+            }
+
+            // Update Sidebar List
+            if (filtered.length === 0) {
+                campusListEl.innerHTML = `
+                    <div class="flex flex-col items-center justify-center py-12 px-4 text-center">
+                        <div class="w-12 h-12 rounded-full bg-slate-200/80 text-slate-400 flex items-center justify-center mb-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        </div>
+                        <p class="text-sm font-bold text-slate-700">No matching campuses</p>
+                        <p class="text-xs text-slate-500 mt-1">Try adjusting your search or clicking "Reset Filters".</p>
+                    </div>
+                `;
+                return;
+            }
+
+            campusListEl.innerHTML = filtered.map(c => {
+                const color = SECTOR_COLOR_MAP[c.sector] || "#334155";
+                const isActive = c.id === activeCampusId;
+                return `
+                    <div
+                        data-id="${c.id}"
+                        class="campus-card group relative overflow-hidden rounded-xl border transition-all cursor-pointer pl-3.5 pr-3 py-3 ${
+                            isActive
+                                ? 'bg-cyan-50/80 border-cyan-500 shadow-sm'
+                                : 'bg-white border-slate-200/90 hover:border-slate-300 hover:shadow-sm'
+                        }"
+                    >
+                        <!-- Color-Coded Sector Strip -->
+                        <div class="absolute inset-y-0 left-0 w-1.5" style="background-color: ${color};"></div>
+
+                        <div class="flex items-start justify-between gap-2 mb-1 pl-1">
+                            <h3 class="text-xs sm:text-sm font-bold text-slate-900 group-hover:text-blue-700 transition-colors leading-snug">${c.name}</h3>
+                        </div>
+
+                        <div class="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium mb-2 pl-1">
+                            <span class="text-slate-700 font-semibold truncate">${c.company}</span>
+                            <span class="text-slate-300">&bull;</span>
+                            <span class="shrink-0">${c.city}, ${c.state}</span>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-1.5 pl-1">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[10px] font-bold">
+                                ${c.workforce}
+                            </span>
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-md bg-cyan-50 text-cyan-800 border border-cyan-100 text-[10px] font-semibold">
+                                ${c.size}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.querySelectorAll('.campus-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const id = Number(card.getAttribute('data-id'));
+                    focusCampus(id);
+                });
+            });
+        }
+
+        function highlightActiveCard(id) {
+            document.querySelectorAll('.campus-card').forEach(card => {
+                const cardId = Number(card.getAttribute('data-id'));
+                if (cardId === id) {
+                    card.classList.remove('bg-white', 'border-slate-200/90');
+                    card.classList.add('bg-cyan-50/80', 'border-cyan-500', 'shadow-sm');
+                } else {
+                    card.classList.remove('bg-cyan-50/80', 'border-cyan-500', 'shadow-sm');
+                    card.classList.add('bg-white', 'border-slate-200/90');
+                }
+            });
+        }
+
+        function focusCampus(id) {
+            const campus = CAMPUSES.find(c => c.id === id);
+            const marker = markerMap.get(id);
+            if (!campus || !marker) return;
+
+            activeCampusId = id;
+            highlightActiveCard(id);
+
+            if (window.innerWidth < 1024) {
+                setMobileDrawer(false);
+            }
+
+            // Smoothly zoom to expand any cluster and open rich popup
+            markersCluster.zoomToShowLayer(marker, () => {
+                map.flyTo([campus.lat, campus.lng], Math.max(map.getZoom(), 13), {
+                    duration: 0.95,
+                    easeLinearity: 0.25
+                });
+                setTimeout(() => {
+                    marker.openPopup();
+                }, 350);
+            });
+        }
+
+        function updateAll(fitBounds = false) {
+            renderSectorPills();
+            renderCampusesAndMarkers(fitBounds);
+        }
+
+        // ============================================================
+        // 7. EVENT LISTENERS
+        // ============================================================
+        searchInputEl.addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            clearSearchBtn.classList.toggle('hidden', searchQuery.length === 0);
+            updateAll(false);
+        });
+
+        clearSearchBtn.addEventListener('click', () => {
+            searchQuery = "";
+            searchInputEl.value = "";
+            clearSearchBtn.classList.add('hidden');
+            updateAll(false);
+            searchInputEl.focus();
+        });
+
+        stateSelectEl.addEventListener('change', (e) => {
+            selectedState = e.target.value;
+            activeCampusId = null;
+            map.closePopup();
+            if (selectedState === "ALL") {
+                activeHubId = "us";
+                renderHubButtons();
+                updateAll(false);
+                map.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { duration: 0.9 });
+            } else {
+                activeHubId = null;
+                renderHubButtons();
+                updateAll(true);
+            }
+        });
+
+        sortSelectEl.addEventListener('change', (e) => {
+            sortBy = e.target.value;
+            renderCampusesAndMarkers(false);
+        });
+
+        resetFiltersBtn.addEventListener('click', () => {
+            selectedSector = null;
+            selectedState = "ALL";
+            stateSelectEl.value = "ALL";
+            sortBy = "workforce";
+            sortSelectEl.value = "workforce";
+            searchQuery = "";
+            searchInputEl.value = "";
+            clearSearchBtn.classList.add('hidden');
+            activeCampusId = null;
+            activeHubId = "us";
+            map.closePopup();
+            renderHubButtons();
+            updateAll(false);
+            map.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { duration: 0.9 });
+        });
+
+        resetViewBtn.addEventListener('click', () => {
+            activeHubId = "us";
+            renderHubButtons();
+            map.closePopup();
+            map.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { duration: 0.9 });
+        });
+
+        mobileToggleBtn.addEventListener('click', () => {
+            const isClosed = sidebarEl.classList.contains('-translate-x-full');
+            setMobileDrawer(isClosed);
+        });
+        mobileBackdropEl.addEventListener('click', () => setMobileDrawer(false));
+
+        window.addEventListener('resize', () => {
+            map.invalidateSize();
+        });
+
+        // Initial Render
+        renderHubButtons();
+        updateAll(false);
+    </script>
+<!-- Back to infographics home -->
+<a href="../index.html" id="home-link" title="All infographics" style="position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:10000;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9999px;background:rgba(15,23,42,.88);color:#fff;font:600 12px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25);backdrop-filter:blur(4px)">&larr; All infographics</a>
+</body>
+</html>

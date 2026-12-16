@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>U.S. Engineering &amp; Manufacturing Maps · Infographics Lab</title>
+<meta name="description" content="Interactive data-visualization projects mapping U.S. manufacturing, the engineering workforce and cost of living.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f1f5f9; --card: #ffffff; --ink: #0f172a; --muted: #475569; --faint: #94a3b8;
+    --line: #e2e8f0; --head: #0f172a; --accent: #2563eb;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  header { background: var(--head); color: #fff; padding: 48px 24px 40px; }
+  .wrap { max-width: 1120px; margin: 0 auto; }
+  .eyebrow { margin: 0 0 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; color: #60a5fa; }
+  header h1 { margin: 0; font-size: clamp(28px, 4vw, 40px); font-weight: 800; letter-spacing: -0.02em; }
+  header p { margin: 10px 0 0; color: #cbd5e1; font-size: 16px; max-width: 640px; line-height: 1.5; }
+  main { padding: 32px 24px 56px; }
+  section { margin-top: 36px; }
+  section:first-child { margin-top: 0; }
+  h2 { margin: 0 0 14px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  a.card { display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s, transform .15s; }
+  a.card:hover, a.card:focus-visible { border-color: var(--accent); box-shadow: 0 6px 20px rgba(15, 23, 42, .08); transform: translateY(-2px); outline: none; }
+  .card h3 { margin: 0 0 6px; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+  .card p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; flex: 1; }
+  .meta { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; font-size: 12px; }
+  .meta code { color: var(--faint); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .meta span { color: var(--accent); font-weight: 600; }
+  footer { border-top: 1px solid var(--line); padding: 20px 24px; color: var(--faint); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <p class="eyebrow">Infographics Lab &middot; Data visualization projects</p>
+    <h1>U.S. Engineering &amp; Manufacturing Maps</h1>
+    <p>Interactive maps of the U.S. engineering and manufacturing landscape, built with Leaflet and OpenStreetMap from public data.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>Manufacturing</h2>
+    <div class="grid">
+      <a class="card" href="maps/top-plants.html">
+        <h3>Top 10 Manufacturing Plants by State</h3>
+        <p>500 major facilities, ranked #1–#10 in each of the 50 states, filterable by sector.</p>
+        <div class="meta"><code>maps/top-plants</code><span>Open &rarr;</span></div>
+      </a>
+      <a class="card" href="maps/auto-plants.html">
+        <h3>Automotive Assembly Plants</h3>
+        <p>50 active OEM vehicle assembly plants across 15 states, filterable by automaker.</p>
+        <div class="meta"><code>maps/auto-plants</code><span>Open &rarr;</span></div>
+      </a>
+      <a class="card" href="maps/heavy-machinery.html">
+        <h3>Heavy Machinery Plants</h3>
+        <p>58 construction, agriculture, mining, crane and utility equipment plants, by sector and manufacturer.</p>
+        <div class="meta"><code>maps/heavy-machinery</code><span>Open &rarr;</span></div>
+      </a>
+    </div>
+  </section>
+
+  <section>
+    <h2>Engineering workforce</h2>
+    <div class="grid">
+      <a class="card" href="maps/eng-campuses.html">
+        <h3>Largest Engineering Company Technical Campuses</h3>
+        <p>83 campuses with an estimated 580,000+ workforce, filterable by state and engineering sector.</p>
+        <div class="meta"><code>maps/eng-campuses</code><span>Open &rarr;</span></div>
+      </a>
+      <a class="card" href="maps/eng-salary.html">
+        <h3>Mid-Career Engineer Salary by State</h3>
+        <p>Modeled from public BLS wage and BEA price data: estimated pay for hybrid mechanical/software roles, raw and cost-of-living adjusted.</p>
+        <div class="meta"><code>maps/eng-salary</code><span>Open &rarr;</span></div>
+      </a>
+      <a class="card" href="maps/campus-pay.html">
+        <h3>Engineer Compensation near Tech Campuses</h3>
+        <p>Illustrative 2026 estimates for mid-career (6–10 years) engineers around major corporate R&amp;D campuses, with a state heat map.</p>
+        <div class="meta"><code>maps/campus-pay</code><span>Open &rarr;</span></div>
+      </a>
+    </div>
+  </section>
+
+  <section>
+    <h2>Cost of living</h2>
+    <div class="grid">
+      <a class="card" href="maps/property-tax.html">
+        <h3>Effective Property Tax Rates</h3>
+        <p>State heat map of effective property tax rate, median annual tax and median home value (Census ACS).</p>
+        <div class="meta"><code>maps/property-tax</code><span>Open &rarr;</span></div>
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Personal data-visualization projects. Maps use Leaflet and OpenStreetMap tiles. Figures are estimates or modeled from public data, not official or company-reported numbers; see each map's notes for sources and methodology.</div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>U.S. Automotive Assembly Plants</title>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Leaflet.js CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        /* Custom scrollbar for sidebar */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background-color: #94a3b8;
+        }
+
+        /* Custom Leaflet Marker Styling */
+        .plant-marker-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .plant-marker-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+            transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s ease;
+            cursor: pointer;
+        }
+        .plant-marker-dot:hover,
+        .plant-marker-dot.active {
+            transform: scale(1.4);
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.45);
+            z-index: 1000 !important;
+        }
+
+        /* Custom Leaflet Popup Styling */
+        .leaflet-popup-content-wrapper {
+            border-radius: 14px !important;
+            padding: 0 !important;
+            overflow: hidden;
+            box-shadow: 0 12px 30px -5px rgba(15, 23, 42, 0.2), 0 4px 10px -2px rgba(15, 23, 42, 0.1) !important;
+            border: 1px solid #e2e8f0;
+        }
+        .leaflet-popup-content {
+            margin: 0 !important;
+            width: 280px !important;
+            font-family: 'Inter', sans-serif !important;
+        }
+        .leaflet-popup-tip {
+            background: #ffffff !important;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+        }
+        .leaflet-container a.leaflet-popup-close-button {
+            top: 10px !important;
+            right: 10px !important;
+            color: #64748b !important;
+            font-size: 18px !important;
+            width: 24px !important;
+            height: 24px !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            transition: background-color 0.15s, color 0.15s;
+        }
+        .leaflet-container a.leaflet-popup-close-button:hover {
+            background-color: #f1f5f9;
+            color: #0f172a !important;
+        }
+
+        /* Style Leaflet Layer Control to match UI */
+        .leaflet-control-layers {
+            border-radius: 12px !important;
+            border: 1px solid #e2e8f0 !important;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12) !important;
+            font-family: 'Inter', sans-serif !important;
+            font-size: 12px !important;
+            color: #1e293b !important;
+        }
+        .leaflet-control-layers-expanded {
+            padding: 8px 12px !important;
+        }
+        .leaflet-top.leaflet-left {
+            margin-top: 12px;
+            margin-left: 12px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 h-screen w-screen flex flex-col md:flex-row overflow-hidden">
+
+    <!-- Mobile Top Bar (visible only on small screens) -->
+    <div class="md:hidden flex items-center justify-between px-4 py-3 bg-white border-b border-slate-200 z-30 shrink-0 shadow-sm">
+        <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+            </div>
+            <div>
+                <h1 class="text-sm font-bold text-slate-900 leading-tight">U.S. Auto Assembly Plants</h1>
+                <p id="mobile-subtitle" class="text-[11px] text-slate-500 font-medium">50 Plants • 15 States</p>
+            </div>
+        </div>
+        <button id="mobile-sidebar-toggle" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <span id="mobile-toggle-text">List &amp; Filters</span>
+        </button>
+    </div>
+
+    <!-- Sidebar Panel -->
+    <aside id="sidebar" class="fixed md:static inset-0 top-[57px] md:top-0 z-20 w-full md:w-[390px] lg:w-[420px] bg-white border-r border-slate-200 flex flex-col h-[calc(100vh-57px)] md:h-screen shrink-0 transition-transform duration-300 -translate-x-full md:translate-x-0 shadow-xl md:shadow-none">
+
+        <!-- Desktop Header & Live Counters -->
+        <div class="p-5 pb-4 border-b border-slate-200 bg-white shrink-0">
+            <div class="hidden md:flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-sm shrink-0">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900 tracking-tight leading-tight">U.S. Automotive Assembly Plants</h1>
+                    <p class="text-xs text-slate-500 mt-0.5">Interactive directory of active OEM assembly facilities</p>
+                </div>
+            </div>
+
+            <!-- Live Counters -->
+            <div class="grid grid-cols-3 gap-2.5 mb-4">
+                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 text-center">
+                    <div id="stat-plants" class="text-xl font-bold text-slate-900 leading-none">50</div>
+                    <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wider mt-1">Plants</div>
+                </div>
+                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 text-center">
+                    <div id="stat-states" class="text-xl font-bold text-slate-900 leading-none">15</div>
+                    <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wider mt-1">States</div>
+                </div>
+                <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-2.5 text-center">
+                    <div id="stat-oems" class="text-xl font-bold text-slate-900 leading-none">15</div>
+                    <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wider mt-1">Automakers</div>
+                </div>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="relative">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input
+                    type="text"
+                    id="search-input"
+                    placeholder="Search plant, city, state, OEM, or model..."
+                    class="w-full pl-10 pr-9 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/30 focus:border-blue-500 focus:bg-white transition-all placeholder:text-slate-400"
+                >
+                <button id="clear-search" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-md" title="Clear search">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Automaker Filter Pills -->
+        <div class="px-5 py-3 border-b border-slate-200 bg-slate-50/70 shrink-0">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Filter by Automaker</span>
+                <button id="show-all-btn" class="text-xs font-semibold text-blue-600 hover:text-blue-700 transition-colors">Show All</button>
+            </div>
+            <div id="oem-pills" class="flex flex-wrap gap-1.5 max-h-28 overflow-y-auto custom-scrollbar pr-1">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </div>
+
+        <!-- Scrollable Plant List -->
+        <div class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2 bg-slate-50/40" id="plant-list">
+            <!-- Populated dynamically via JS -->
+        </div>
+    </aside>
+
+    <!-- Map Container -->
+    <main class="relative flex-1 h-full w-full bg-slate-200">
+        <div id="map" class="w-full h-full z-10"></div>
+
+        <!-- Floating Reset View Button -->
+        <div class="absolute top-3 right-3 z-[400] flex items-center gap-2">
+            <button id="reset-view-btn" class="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold rounded-xl shadow-md border border-slate-200/90 transition-all active:scale-95">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                Reset View
+            </button>
+        </div>
+    </main>
+
+    <script>
+        // ==========================================
+        // 1. AUTOMAKER COLOR PALETTE
+        // ==========================================
+        const OEM_COLORS = {
+            "General Motors": "#1d4ed8", // Royal Blue
+            "Ford":           "#0284c7", // Sky Blue
+            "Stellantis":     "#dc2626", // Crimson Red
+            "Toyota":         "#e11d48", // Rose Red
+            "Honda":          "#ea580c", // Orange
+            "Nissan":         "#9333ea", // Purple
+            "Hyundai & Kia":  "#0d9488", // Teal
+            "Tesla":          "#18181b", // Zinc Black
+            "BMW":            "#2563eb", // Bright Blue
+            "Mercedes-Benz":  "#475569", // Slate Gray
+            "Volkswagen":     "#4f46e5", // Indigo
+            "Volvo":          "#0f766e", // Deep Teal
+            "Subaru":         "#0369a1", // Ocean Blue
+            "Rivian":         "#16a34a", // Emerald Green
+            "Lucid":          "#ca8a04"  // Gold
+        };
+
+        // ==========================================
+        // 2. COMPLETE DATASET OF 50 U.S. PLANTS
+        // ==========================================
+        const PLANTS = [
+            // General Motors (11)
+            { id: 1,  name: "Arlington Assembly", oem: "General Motors", city: "Arlington", state: "TX", lat: 32.7357, lng: -97.0725, models: "Tahoe, Suburban, Yukon, Escalade", notes: "GM's sole global production hub for full-size body-on-frame SUVs." },
+            { id: 2,  name: "Bowling Green Assembly", oem: "General Motors", city: "Bowling Green", state: "KY", lat: 37.0059, lng: -86.3709, models: "Chevrolet Corvette", notes: "Exclusive home of the Corvette since 1981, adjacent to the National Corvette Museum." },
+            { id: 3,  name: "Detroit-Hamtramck Assembly / Factory ZERO", oem: "General Motors", city: "Detroit", state: "MI", lat: 42.3789, lng: -83.0475, models: "Silverado EV, Sierra EV, Hummer EV, Escalade IQ", notes: "GM's flagship all-electric vehicle assembly plant built on the Ultium platform." },
+            { id: 4,  name: "Fairfax Assembly", oem: "General Motors", city: "Kansas City", state: "KS", lat: 39.1511, lng: -94.6111, models: "Chevrolet Bolt EV, Equinox", notes: "Retooled for next-generation Bolt EV and compact crossover production." },
+            { id: 5,  name: "Flint Assembly", oem: "General Motors", city: "Flint", state: "MI", lat: 42.9876, lng: -83.7130, models: "Silverado HD, Sierra HD", notes: "GM's oldest active North American assembly plant, opened in 1947." },
+            { id: 6,  name: "Fort Wayne Assembly", oem: "General Motors", city: "Roanoke", state: "IN", lat: 40.9854, lng: -85.3247, models: "Silverado 1500, Sierra 1500", notes: "High-volume light-duty full-size pickup truck facility." },
+            { id: 7,  name: "Lansing Delta Township Assembly", oem: "General Motors", city: "Lansing", state: "MI", lat: 42.7107, lng: -84.6776, models: "Traverse, Acadia, Enclave", notes: "Three-row midsize crossover assembly hub." },
+            { id: 8,  name: "Lansing Grand River Assembly", oem: "General Motors", city: "Lansing", state: "MI", lat: 42.7248, lng: -84.5446, models: "Cadillac CT5", notes: "Rear-wheel-drive luxury performance sedan facility." },
+            { id: 9,  name: "Orion Assembly", oem: "General Motors", city: "Lake Orion", state: "MI", lat: 42.7351, lng: -83.2558, models: "Silverado, Sierra, Escalade", notes: "Undergoing major retooling to expand full-size truck and SUV capacity." },
+            { id: 10, name: "Spring Hill Manufacturing", oem: "General Motors", city: "Spring Hill", state: "TN", lat: 35.7226, lng: -86.9499, models: "Cadillac Lyriq, Vistiq, Blazer", notes: "Former Saturn complex now serving as a major Cadillac EV and ICE crossover hub." },
+            { id: 11, name: "Wentzville Assembly", oem: "General Motors", city: "Wentzville", state: "MO", lat: 38.8226, lng: -90.8165, models: "Colorado, Canyon, Express, Savana", notes: "Produces GM's midsize pickup trucks and full-size commercial vans." },
+
+            // Ford Motor Company (9)
+            { id: 12, name: "Chicago Assembly Plant", oem: "Ford", city: "Chicago", state: "IL", lat: 41.6634, lng: -87.5993, models: "Explorer, Lincoln Aviator", notes: "Ford's oldest continuously operating assembly plant, opened in 1924." },
+            { id: 13, name: "Dearborn Truck Plant", oem: "Ford", city: "Dearborn", state: "MI", lat: 42.3018, lng: -83.1592, models: "F-150", notes: "Part of the historic Ford Rouge Complex; builds F-150 gas and PowerBoost hybrid models." },
+            { id: 14, name: "Rouge Electric Vehicle Center", oem: "Ford", city: "Dearborn", state: "MI", lat: 42.3075, lng: -83.1645, models: "F-150 Lightning", notes: "Dedicated EV assembly facility within the Ford Rouge Complex." },
+            { id: 15, name: "Flat Rock Assembly Plant", oem: "Ford", city: "Flat Rock", state: "MI", lat: 42.1135, lng: -83.2571, models: "Ford Mustang", notes: "Sole global manufacturing site for the iconic Ford Mustang." },
+            { id: 16, name: "Kansas City Assembly Plant", oem: "Ford", city: "Claycomo", state: "MO", lat: 39.1965, lng: -94.4927, models: "F-150, Transit", notes: "Dual-line facility producing both F-150 pickups and Transit / E-Transit vans." },
+            { id: 17, name: "Kentucky Truck Plant", oem: "Ford", city: "Louisville", state: "KY", lat: 38.3036, lng: -85.5653, models: "Super Duty, Expedition, Lincoln Navigator", notes: "Ford's largest plant by workforce, building heavy-duty trucks and full-size SUVs." },
+            { id: 18, name: "Louisville Assembly Plant", oem: "Ford", city: "Louisville", state: "KY", lat: 38.1743, lng: -85.7267, models: "Escape, Corsair, Next-gen EV", notes: "Compact SUV facility transitioning toward next-generation electric vehicles." },
+            { id: 19, name: "Michigan Assembly Plant", oem: "Ford", city: "Wayne", state: "MI", lat: 42.2804, lng: -83.3627, models: "Bronco, Ranger", notes: "Home to Ford's body-on-frame off-road SUV and midsize pickup." },
+            { id: 20, name: "Ohio Assembly Plant", oem: "Ford", city: "Avon Lake", state: "OH", lat: 41.4912, lng: -82.0650, models: "Super Duty Chassis Cab, E-Series, F-650/750", notes: "Specializes in commercial chassis cabs, medium-duty trucks, and cutaway vans." },
+
+            // Stellantis (6)
+            { id: 21, name: "Detroit Assembly Complex - Jefferson", oem: "Stellantis", city: "Detroit", state: "MI", lat: 42.3715, lng: -82.9718, models: "Jeep Grand Cherokee, Dodge Durango", notes: "Major two-row and three-row SUV assembly plant on Detroit's east side." },
+            { id: 22, name: "Detroit Assembly Complex - Mack", oem: "Stellantis", city: "Detroit", state: "MI", lat: 42.3822, lng: -82.9685, models: "Jeep Grand Cherokee", notes: "Converted from an engine plant into Detroit's first new assembly plant in decades." },
+            { id: 23, name: "Sterling Heights Assembly Plant", oem: "Stellantis", city: "Sterling Heights", state: "MI", lat: 42.5732, lng: -83.0279, models: "Ram 1500", notes: "Primary production hub for light-duty Ram 1500 pickups." },
+            { id: 24, name: "Warren Truck Assembly Plant", oem: "Stellantis", city: "Warren", state: "MI", lat: 42.4525, lng: -83.0468, models: "Jeep Wagoneer, Grand Wagoneer", notes: "Historic truck plant now dedicated to full-size luxury Jeep SUVs." },
+            { id: 25, name: "Toledo Assembly Complex", oem: "Stellantis", city: "Toledo", state: "OH", lat: 41.6939, lng: -83.5245, models: "Jeep Wrangler, Gladiator", notes: "Iconic home of the Jeep Wrangler and Gladiator pickup." },
+            { id: 26, name: "Belvidere Assembly Plant", oem: "Stellantis", city: "Belvidere", state: "IL", lat: 42.2414, lng: -88.8679, models: "Jeep Cherokee / Compass (planned/reopening)", notes: "Slated for reopening and retooling for future midsize truck/SUV production." },
+
+            // Toyota (5)
+            { id: 27, name: "Toyota Motor Manufacturing Kentucky", oem: "Toyota", city: "Georgetown", state: "KY", lat: 38.2349, lng: -84.5396, models: "Camry, RAV4, Lexus", notes: "Toyota's largest manufacturing facility in the world." },
+            { id: 28, name: "Toyota Motor Manufacturing Indiana", oem: "Toyota", city: "Princeton", state: "IN", lat: 38.3161, lng: -87.5718, models: "Sienna, Highlander, Grand Highlander, Lexus TX", notes: "Family-hauler hub producing minivans and three-row SUVs." },
+            { id: 29, name: "Toyota Motor Manufacturing Texas", oem: "Toyota", city: "San Antonio", state: "TX", lat: 29.2662, lng: -98.5446, models: "Tundra, Sequoia", notes: "Exclusive global home of the full-size Tundra pickup and Sequoia SUV." },
+            { id: 30, name: "Toyota Motor Manufacturing Mississippi", oem: "Toyota", city: "Blue Springs", state: "MS", lat: 34.4168, lng: -88.8939, models: "Corolla", notes: "Dedicated high-efficiency North American Corolla sedan assembly plant." },
+            { id: 31, name: "Mazda Toyota Manufacturing USA", oem: "Toyota", city: "Madison", state: "AL", lat: 34.7259, lng: -86.8091, models: "Toyota Corolla Cross, Mazda CX-50", notes: "Joint-venture plant with separate assembly lines for Toyota and Mazda crossovers." },
+
+            // Honda (4)
+            { id: 32, name: "Marysville Auto Plant", oem: "Honda", city: "Marysville", state: "OH", lat: 40.2923, lng: -83.5048, models: "Accord, Acura Integra", notes: "Honda's first U.S. auto plant (opened 1982); anchor of Honda's Ohio EV Hub." },
+            { id: 33, name: "East Liberty Auto Plant", oem: "Honda", city: "East Liberty", state: "OH", lat: 40.3125, lng: -83.5681, models: "CR-V, Acura RDX, MDX", notes: "Flexible crossover and luxury SUV assembly facility." },
+            { id: 34, name: "Indiana Auto Plant", oem: "Honda", city: "Greensburg", state: "IN", lat: 39.3547, lng: -85.5021, models: "Civic, CR-V", notes: "Produces Civic Hatchback and CR-V Hybrid models." },
+            { id: 35, name: "Alabama Auto Plant", oem: "Honda", city: "Lincoln", state: "AL", lat: 33.6126, lng: -86.1436, models: "Odyssey, Pilot, Passport, Ridgeline", notes: "Sole global manufacturing site for Honda's light trucks and V6-powered models." },
+
+            // Nissan (2)
+            { id: 36, name: "Nissan Smyrna Vehicle Assembly Plant", oem: "Nissan", city: "Smyrna", state: "TN", lat: 35.9896, lng: -86.4947, models: "Rogue, Pathfinder, Murano, Infiniti QX60", notes: "One of the highest-capacity automotive assembly plants in North America." },
+            { id: 37, name: "Nissan Canton Vehicle Assembly Plant", oem: "Nissan", city: "Canton", state: "MS", lat: 32.5675, lng: -90.0684, models: "Altima, Frontier", notes: "Produces midsize sedans and pickup trucks with future EV lines planned." },
+
+            // Hyundai & Kia (3)
+            { id: 38, name: "Hyundai Motor Manufacturing Alabama", oem: "Hyundai & Kia", city: "Montgomery", state: "AL", lat: 32.2839, lng: -86.3422, models: "Santa Fe, Tucson, Santa Cruz, Genesis GV70", notes: "Hyundai's first U.S. assembly plant, building ICE, hybrid, and electric models." },
+            { id: 39, name: "Hyundai Motor Group Metaplant America", oem: "Hyundai & Kia", city: "Ellabell", state: "GA", lat: 32.1643, lng: -81.4258, models: "Ioniq 5, Ioniq 9", notes: "State-of-the-art dedicated EV and hybrid megaplant near Savannah." },
+            { id: 40, name: "Kia Georgia", oem: "Hyundai & Kia", city: "West Point", state: "GA", lat: 32.9056, lng: -85.1494, models: "Telluride, Sorento, Sportage, EV9", notes: "Exclusive home of the Telluride and first U.S. plant to assemble the all-electric EV9." },
+
+            // Tesla (2)
+            { id: 41, name: "Fremont Factory", oem: "Tesla", city: "Fremont", state: "CA", lat: 37.4924, lng: -121.9445, models: "Model S, Model 3, Model X, Model Y", notes: "Former GM/Toyota NUMMI plant; produces Tesla's full passenger car lineup." },
+            { id: 42, name: "Gigafactory Texas", oem: "Tesla", city: "Austin", state: "TX", lat: 30.2225, lng: -97.6171, models: "Model Y, Cybertruck", notes: "Tesla's global headquarters and massive EV & battery manufacturing complex." },
+
+            // BMW (1)
+            { id: 43, name: "BMW Group Plant Spartanburg", oem: "BMW", city: "Greer", state: "SC", lat: 34.8938, lng: -82.1819, models: "X3, X4, X5, X6, X7, XM", notes: "BMW's largest plant worldwide and the top U.S. automotive exporter by value." },
+
+            // Mercedes-Benz (2)
+            { id: 44, name: "Mercedes-Benz U.S. International", oem: "Mercedes-Benz", city: "Vance", state: "AL", lat: 33.1869, lng: -87.2602, models: "GLE, GLS, EQE SUV, EQS SUV", notes: "Global SUV production hub for both gas and all-electric Mercedes-Benz SUVs." },
+            { id: 45, name: "Mercedes-Benz Vans", oem: "Mercedes-Benz", city: "Ladson", state: "SC", lat: 32.9765, lng: -80.1045, models: "Sprinter, eSprinter", notes: "North American manufacturing hub for commercial Sprinter and electric eSprinter vans." },
+
+            // Volkswagen (1)
+            { id: 46, name: "Volkswagen Chattanooga Assembly Plant", oem: "Volkswagen", city: "Chattanooga", state: "TN", lat: 35.0764, lng: -85.1342, models: "Atlas, Atlas Cross Sport, ID.4", notes: "VW's North American EV and three-row SUV manufacturing center." },
+
+            // Volvo (1)
+            { id: 47, name: "Volvo Cars Charleston Plant", oem: "Volvo", city: "Ridgeville", state: "SC", lat: 33.0956, lng: -80.2683, models: "EX90, Polestar 3", notes: "Volvo's first U.S. factory, now focused on flagship electric SUVs." },
+
+            // Subaru (1)
+            { id: 48, name: "Subaru of Indiana Automotive", oem: "Subaru", city: "Lafayette", state: "IN", lat: 40.3766, lng: -86.8035, models: "Outback, Ascent, Crosstrek", notes: "Subaru's only manufacturing facility outside Japan; zero-landfill plant." },
+
+            // Rivian (1)
+            { id: 49, name: "Rivian Normal Plant", oem: "Rivian", city: "Normal", state: "IL", lat: 40.5205, lng: -89.0513, models: "R1T, R1S, EDV", notes: "Former Mitsubishi factory retooled for Rivian's electric adventure vehicles and delivery vans." },
+
+            // Lucid (1)
+            { id: 50, name: "Lucid AMP-1", oem: "Lucid", city: "Casa Grande", state: "AZ", lat: 32.8529, lng: -111.7876, models: "Lucid Air, Lucid Gravity", notes: "North America's first greenfield, purpose-built luxury EV manufacturing facility." }
+        ];
+
+        // ==========================================
+        // 3. STATE & MAP INITIALIZATION
+        // ==========================================
+        const DEFAULT_CENTER = [38.2, -93.5];
+        const DEFAULT_ZOOM = 4.5;
+
+        let selectedOem = null; // null = all OEMs
+        let searchQuery = "";
+        let activePlantId = null;
+        let mobileSidebarOpen = false;
+
+        // Define Keyless Basemap Tile Layers
+        const osmStandard = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 19
+        });
+
+        const esriWorldStreet = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom, 2012',
+            maxZoom: 19
+        });
+
+        const esriLightGray = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+            maxZoom: 16
+        });
+
+        // Initialize Leaflet Map with OpenStreetMap Standard as default
+        const map = L.map('map', {
+            center: DEFAULT_CENTER,
+            zoom: DEFAULT_ZOOM,
+            zoomSnap: 0.5,
+            minZoom: 3,
+            maxZoom: 18,
+            layers: [osmStandard]
+        });
+
+        // Add Layer Control Switcher (bottom-right so it doesn't overlap Reset View button)
+        const baseMaps = {
+            "OpenStreetMap Standard": osmStandard,
+            "Esri World Street Map": esriWorldStreet,
+            "Esri Light Gray Canvas": esriLightGray
+        };
+        L.control.layers(baseMaps, null, { position: 'bottomright' }).addTo(map);
+
+        const markersLayer = L.layerGroup().addTo(map);
+        const markerMap = new Map(); // plant.id -> Leaflet Marker
+
+        // ==========================================
+        // 4. DOM REFERENCES
+        // ==========================================
+        const statPlantsEl = document.getElementById('stat-plants');
+        const statStatesEl = document.getElementById('stat-states');
+        const statOemsEl = document.getElementById('stat-oems');
+        const mobileSubtitleEl = document.getElementById('mobile-subtitle');
+        const searchInputEl = document.getElementById('search-input');
+        const clearSearchBtn = document.getElementById('clear-search');
+        const oemPillsEl = document.getElementById('oem-pills');
+        const showAllBtn = document.getElementById('show-all-btn');
+        const plantListEl = document.getElementById('plant-list');
+        const resetViewBtn = document.getElementById('reset-view-btn');
+        const sidebarEl = document.getElementById('sidebar');
+        const mobileToggleBtn = document.getElementById('mobile-sidebar-toggle');
+        const mobileToggleText = document.getElementById('mobile-toggle-text');
+
+        // ==========================================
+        // 5. HELPER FUNCTIONS
+        // ==========================================
+        function createPopupHTML(plant) {
+            const color = OEM_COLORS[plant.oem] || "#334155";
+            return `
+                <div class="bg-white">
+                    <div class="h-1.5 w-full" style="background-color: ${color};"></div>
+                    <div class="p-4">
+                        <div class="flex items-center gap-1.5 mb-2 pr-5">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold text-white shadow-sm" style="background-color: ${color};">
+                                ${plant.oem}
+                            </span>
+                        </div>
+                        <h3 class="text-sm font-bold text-slate-900 leading-snug mb-1">${plant.name}</h3>
+                        <div class="flex items-center gap-1.5 text-xs text-slate-500 font-medium mb-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                            <span>${plant.city}, ${plant.state}</span>
+                        </div>
+                        <div class="pt-2.5 border-t border-slate-100">
+                            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Primary Models Built</div>
+                            <p class="text-xs text-slate-700 font-medium leading-relaxed">${plant.models}</p>
+                        </div>
+                        ${plant.notes ? `
+                        <div class="mt-2.5 pt-2.5 border-t border-slate-100">
+                            <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Facility Notes</div>
+                            <p class="text-[11px] text-slate-600 leading-relaxed">${plant.notes}</p>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+            `;
+        }
+
+        function createCustomMarkerIcon(oem, isActive = false) {
+            const color = OEM_COLORS[oem] || "#334155";
+            return L.divIcon({
+                className: 'plant-marker-wrapper',
+                html: `<div class="plant-marker-dot ${isActive ? 'active' : ''}" style="background-color: ${color};"></div>`,
+                iconSize: [22, 22],
+                iconAnchor: [11, 11],
+                popupAnchor: [0, -10]
+            });
+        }
+
+        function getFilteredPlants() {
+            const q = searchQuery.trim().toLowerCase();
+            return PLANTS.filter(plant => {
+                const matchesOem = !selectedOem || plant.oem === selectedOem;
+                if (!matchesOem) return false;
+                if (!q) return true;
+                return (
+                    plant.name.toLowerCase().includes(q) ||
+                    plant.city.toLowerCase().includes(q) ||
+                    plant.state.toLowerCase().includes(q) ||
+                    plant.oem.toLowerCase().includes(q) ||
+                    plant.models.toLowerCase().includes(q) ||
+                    (plant.notes && plant.notes.toLowerCase().includes(q))
+                );
+            });
+        }
+
+        function setMobileSidebar(open) {
+            mobileSidebarOpen = open;
+            if (open) {
+                sidebarEl.classList.remove('-translate-x-full');
+                mobileToggleText.textContent = 'View Map';
+            } else {
+                sidebarEl.classList.add('-translate-x-full');
+                mobileToggleText.textContent = 'List & Filters';
+            }
+        }
+
+        // ==========================================
+        // 6. RENDER FUNCTIONS
+        // ==========================================
+        function renderOemPills() {
+            const oems = Object.keys(OEM_COLORS);
+            oemPillsEl.innerHTML = oems.map(oem => {
+                const color = OEM_COLORS[oem];
+                const isSelected = selectedOem === oem;
+                const count = PLANTS.filter(p => p.oem === oem).length;
+                return `
+                    <button
+                        data-oem="${oem}"
+                        class="oem-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer ${
+                            isSelected
+                                ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+                                : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-100'
+                        }"
+                    >
+                        <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${color}; ${isSelected ? 'box-shadow: 0 0 0 1.5px rgba(255,255,255,0.8);' : ''}"></span>
+                        <span>${oem}</span>
+                        <span class="text-[10px] ${isSelected ? 'text-slate-300' : 'text-slate-400'}">${count}</span>
+                    </button>
+                `;
+            }).join('');
+
+            // Attach click handlers
+            document.querySelectorAll('.oem-pill').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const oem = btn.getAttribute('data-oem');
+                    selectedOem = (selectedOem === oem) ? null : oem;
+                    updateView();
+                });
+            });
+        }
+
+        function renderView() {
+            const filtered = getFilteredPlants();
+
+            // 1. Update Live Counters
+            const uniqueStates = new Set(filtered.map(p => p.state)).size;
+            const uniqueOems = new Set(filtered.map(p => p.oem)).size;
+            statPlantsEl.textContent = filtered.length;
+            statStatesEl.textContent = uniqueStates;
+            statOemsEl.textContent = uniqueOems;
+            mobileSubtitleEl.textContent = `${filtered.length} Plant${filtered.length === 1 ? '' : 's'} • ${uniqueStates} State${uniqueStates === 1 ? '' : 's'}`;
+
+            // 2. Update Map Markers
+            markersLayer.clearLayers();
+            markerMap.clear();
+
+            filtered.forEach(plant => {
+                const marker = L.marker([plant.lat, plant.lng], {
+                    icon: createCustomMarkerIcon(plant.oem, plant.id === activePlantId)
+                });
+                marker.bindPopup(createPopupHTML(plant), {
+                    maxWidth: 300,
+                    className: 'custom-plant-popup'
+                });
+                marker.on('click', () => {
+                    activePlantId = plant.id;
+                    highlightSidebarItem(plant.id);
+                });
+                marker.addTo(markersLayer);
+                markerMap.set(plant.id, marker);
+            });
+
+            // 3. Update Sidebar List
+            if (filtered.length === 0) {
+                plantListEl.innerHTML = `
+                    <div class="flex flex-col items-center justify-center py-12 px-4 text-center">
+                        <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        </div>
+                        <p class="text-sm font-semibold text-slate-700">No assembly plants found</p>
+                        <p class="text-xs text-slate-500 mt-1">Try adjusting your search term or clearing the automaker filter.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            plantListEl.innerHTML = filtered.map(plant => {
+                const color = OEM_COLORS[plant.oem] || "#334155";
+                const isActive = plant.id === activePlantId;
+                return `
+                    <div
+                        data-id="${plant.id}"
+                        class="plant-card group p-3.5 rounded-xl border transition-all cursor-pointer ${
+                            isActive
+                                ? 'bg-blue-50/70 border-blue-400 shadow-sm'
+                                : 'bg-white border-slate-200/80 hover:border-slate-300 hover:shadow-sm'
+                        }"
+                    >
+                        <div class="flex items-start justify-between gap-2 mb-1">
+                            <h3 class="text-sm font-semibold text-slate-900 group-hover:text-blue-700 transition-colors leading-snug">${plant.name}</h3>
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0 mt-1 shadow-sm" style="background-color: ${color};" title="${plant.oem}"></span>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs text-slate-500 mb-2">
+                            <span class="font-medium text-slate-700">${plant.oem}</span>
+                            <span class="text-slate-300">&bull;</span>
+                            <span>${plant.city}, ${plant.state}</span>
+                        </div>
+                        <p class="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                            <span class="font-medium text-slate-600">Models:</span> ${plant.models}
+                        </p>
+                    </div>
+                `;
+            }).join('');
+
+            // Attach click handlers to list items
+            document.querySelectorAll('.plant-card').forEach(card => {
+                card.addEventListener('click', () => {
+                    const id = Number(card.getAttribute('data-id'));
+                    focusPlant(id);
+                });
+            });
+        }
+
+        function highlightSidebarItem(id) {
+            document.querySelectorAll('.plant-card').forEach(card => {
+                const cardId = Number(card.getAttribute('data-id'));
+                if (cardId === id) {
+                    card.classList.remove('bg-white', 'border-slate-200/80');
+                    card.classList.add('bg-blue-50/70', 'border-blue-400', 'shadow-sm');
+                } else {
+                    card.classList.remove('bg-blue-50/70', 'border-blue-400', 'shadow-sm');
+                    card.classList.add('bg-white', 'border-slate-200/80');
+                }
+            });
+        }
+
+        function focusPlant(id) {
+            const plant = PLANTS.find(p => p.id === id);
+            const marker = markerMap.get(id);
+            if (!plant || !marker) return;
+
+            activePlantId = id;
+            highlightSidebarItem(id);
+
+            // On mobile, close the sidebar drawer so the user sees the map
+            if (window.innerWidth < 768) {
+                setMobileSidebar(false);
+            }
+
+            map.flyTo([plant.lat, plant.lng], 10, {
+                duration: 1.1,
+                easeLinearity: 0.25
+            });
+
+            // Open popup shortly after flying starts
+            setTimeout(() => {
+                marker.openPopup();
+            }, 350);
+        }
+
+        function updateView() {
+            renderOemPills();
+            renderView();
+        }
+
+        // ==========================================
+        // 7. EVENT LISTENERS
+        // ==========================================
+        searchInputEl.addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            clearSearchBtn.classList.toggle('hidden', searchQuery.length === 0);
+            renderView();
+        });
+
+        clearSearchBtn.addEventListener('click', () => {
+            searchQuery = "";
+            searchInputEl.value = "";
+            clearSearchBtn.classList.add('hidden');
+            renderView();
+            searchInputEl.focus();
+        });
+
+        showAllBtn.addEventListener('click', () => {
+            selectedOem = null;
+            searchQuery = "";
+            searchInputEl.value = "";
+            clearSearchBtn.classList.add('hidden');
+            activePlantId = null;
+            updateView();
+        });
+
+        resetViewBtn.addEventListener('click', () => {
+            map.closePopup();
+            map.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { duration: 0.9 });
+        });
+
+        mobileToggleBtn.addEventListener('click', () => {
+            setMobileSidebar(!mobileSidebarOpen);
+        });
+
+        // Handle resize to keep Leaflet map properly sized
+        window.addEventListener('resize', () => {
+            map.invalidateSize();
+        });
+
+        // Initial Render
+        updateView();
+    </script>
+<!-- Back to infographics home -->
+<a href="../index.html" id="home-link" title="All infographics" style="position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:10000;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9999px;background:rgba(15,23,42,.88);color:#fff;font:600 12px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25);backdrop-filter:blur(4px)">&larr; All infographics</a>
+</body>
+</html>

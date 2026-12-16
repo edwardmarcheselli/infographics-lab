@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>U.S. Mid-Career Engineer Compensation Map — Flagship Tech Campuses</title>
+    <title>U.S. Mid-Career Engineer Compensation Map — Technical Campuses</title>
 
     <!-- Google Fonts: Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -85,6 +85,13 @@
             box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.65), 0 2px 6px rgba(0, 0, 0, 0.6);
             transition: transform 0.15s ease, box-shadow 0.15s ease;
         }
+        .campus-pin.campus-pin-sm {
+            width: 11px;
+            height: 11px;
+            border-width: 1.5px;
+            box-shadow: 0 0 0 2px rgba(15, 23, 42, 0.6), 0 1px 4px rgba(0, 0, 0, 0.5);
+        }
+
         .campus-pin:hover {
             transform: scale(1.35);
             box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.45), 0 4px 10px rgba(0, 0, 0, 0.7);
@@ -112,7 +119,7 @@
                     U.S. Mid-Career Engineer Compensation Map
                 </h1>
                 <p class="text-[11px] sm:text-xs text-slate-400 truncate hidden sm:block">
-                    2026 Illustrative Estimates (6–10 Yrs Exp) • Flagship Corporate Technical Campuses &amp; R&amp;D Centers
+                    2026 Illustrative Estimates (6–10 Yrs Exp) • Corporate Technical Campuses &amp; R&amp;D Centers (up to 6 per state)
                 </p>
             </div>
         </div>
@@ -169,7 +176,7 @@
                     <label class="flex items-center justify-between cursor-pointer pt-1 border-t border-slate-800">
                         <span class="text-xs font-medium text-slate-200 flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full bg-amber-400 border border-white inline-block"></span>
-                            Flagship Campus Markers
+                            Campus Markers
                         </span>
                         <input id="campusToggle" type="checkbox" checked class="w-4 h-4 rounded border-slate-600 bg-slate-800 text-sky-500 focus:ring-sky-500 cursor-pointer">
                     </label>
@@ -208,7 +215,7 @@
 
             <!-- Methodology Footer -->
             <div class="p-3 bg-slate-950/90 border-t border-slate-800 text-[10px] leading-relaxed text-slate-400 shrink-0">
-                <strong class="text-slate-300">Methodology (2026):</strong> Estimates reflect mid-career (6–10 yrs) hybrid hardware/software engineers at flagship corporate R&amp;D campuses—not statewide all-industry averages. COL-Adjusted Comp normalizes Total Comp to US Avg = 100. <strong class="text-slate-300">Illustrative estimates only, not company-reported data;</strong> company names identify campus locations.
+                <strong class="text-slate-300">Methodology (2026):</strong> Estimates reflect mid-career (6–10 yrs) hybrid hardware/software engineers at major corporate, government and national-lab R&amp;D campuses (up to 6 per state)—not statewide all-industry averages. Each state is colored by the average of its campuses; larger pins mark each state's flagship campus. COL-Adjusted Comp normalizes Total Comp to US Avg = 100. <strong class="text-slate-300">Illustrative estimates only, not company-reported data;</strong> company names identify campus locations.
             </div>
         </aside>
 
@@ -258,7 +265,7 @@
         /**
          * =========================================================================
          * 1. DATASET: 2026 Mid-Career (6-10 yrs) Hybrid Mech + Software Engineers at Flagship Campuses
-         *    All 50 US States + District of Columbia (51 entries)
+         *    All 50 US States + District of Columbia (51 flagship entries; more campuses in EXTRA_CAMPUSES)
          * =========================================================================
          */
         const STATE_COMP_DATA = {
@@ -519,12 +526,356 @@
             }
         };
 
-        // Precompute derived metrics (totalComp, colAdjusted) for every state
+        /**
+         * Additional campuses per state (the entry above is each state's flagship).
+         * Format: [campus, city, sector, lat, lng, baseSalary, bonusRsu, metroColIndex]
+         * Illustrative estimates only; locations are approximate.
+         */
+        const EXTRA_CAMPUSES = {
+            "Alabama": [
+                ["U.S. Army Redstone Arsenal (AMCOM)", "Huntsville", "Aerospace/Defense", 34.684, -86.654, 124000, 12000, 91],
+                ["Dynetics (Leidos) Cummings Research Park", "Huntsville", "Aerospace/Defense", 34.735, -86.665, 130000, 18000, 91],
+                ["Mercedes-Benz U.S. International", "Vance", "Auto/Mobility", 33.174, -87.282, 118000, 14000, 88],
+                ["Airbus U.S. Final Assembly Line", "Mobile", "Aerospace/Defense", 30.627, -88.068, 120000, 14000, 89],
+                ["Hyundai Motor Manufacturing Alabama", "Montgomery", "Auto/Mobility", 32.247, -86.204, 112000, 12000, 87]
+            ],
+            "Alaska": [
+                ["Hilcorp Alaska Engineering", "Anchorage", "Energy/Industrial", 61.190, -149.870, 138000, 20000, 124],
+                ["Alaska Center for Energy & Power (UAF)", "Fairbanks", "Energy/Industrial", 64.856, -147.830, 118000, 10000, 118],
+                ["Missile Defense Agency – Fort Greely", "Delta Junction", "Aerospace/Defense", 63.970, -145.730, 130000, 15000, 118],
+                ["Pacific Spaceport Complex Alaska", "Kodiak", "Aerospace/Defense", 57.435, -152.340, 128000, 14000, 128]
+            ],
+            "Arizona": [
+                ["TSMC Arizona Fab 21", "Phoenix", "Semiconductors", 33.746, -112.130, 146000, 32000, 108],
+                ["Microchip Technology HQ", "Chandler", "Semiconductors", 33.300, -111.880, 136000, 22000, 109],
+                ["Honeywell Aerospace Deer Valley", "Phoenix", "Aerospace/Defense", 33.684, -112.083, 138000, 20000, 106],
+                ["Raytheon Missiles & Defense", "Tucson", "Aerospace/Defense", 32.120, -110.940, 132000, 18000, 98],
+                ["Lucid Motors AMP-1", "Casa Grande", "Auto/Mobility", 32.850, -111.760, 128000, 22000, 100]
+            ],
+            "Arkansas": [
+                ["J.B. Hunt Transport Technology", "Lowell", "Big Tech", 36.255, -94.130, 128000, 22000, 92],
+                ["Tyson Foods Discovery Center", "Springdale", "Energy/Industrial", 36.190, -94.130, 118000, 14000, 90],
+                ["Dassault Falcon Jet Completion Center", "Little Rock", "Aerospace/Defense", 34.730, -92.220, 116000, 12000, 88],
+                ["Lockheed Martin Camden Operations", "Camden", "Aerospace/Defense", 33.580, -92.830, 118000, 12000, 84]
+            ],
+            "California": [
+                ["Googleplex", "Mountain View", "Big Tech", 37.422, -122.084, 192000, 95000, 175],
+                ["Tesla Engineering HQ", "Palo Alto", "Auto/Mobility", 37.400, -122.150, 172000, 60000, 175],
+                ["Qualcomm HQ", "San Diego", "Semiconductors", 32.896, -117.196, 168000, 48000, 145],
+                ["SpaceX HQ", "Hawthorne", "Aerospace/Defense", 33.921, -118.328, 158000, 40000, 150],
+                ["Northrop Grumman Space Park", "Redondo Beach", "Aerospace/Defense", 33.910, -118.390, 152000, 22000, 150]
+            ],
+            "Colorado": [
+                ["BAE Systems Space & Mission Systems", "Broomfield", "Aerospace/Defense", 39.930, -105.070, 148000, 22000, 124],
+                ["Google Boulder", "Boulder", "Big Tech", 40.020, -105.250, 172000, 70000, 128],
+                ["Sierra Space HQ", "Louisville", "Aerospace/Defense", 39.970, -105.140, 146000, 24000, 122],
+                ["National Renewable Energy Laboratory", "Golden", "National Lab", 39.740, -105.170, 138000, 12000, 120],
+                ["Woodward Inc. HQ", "Fort Collins", "Energy/Industrial", 40.530, -105.030, 134000, 16000, 112]
+            ],
+            "Connecticut": [
+                ["Sikorsky HQ", "Stratford", "Aerospace/Defense", 41.200, -73.130, 144000, 18000, 118],
+                ["General Dynamics Electric Boat", "Groton", "Aerospace/Defense", 41.340, -72.080, 138000, 14000, 112],
+                ["Collins Aerospace Windsor Locks", "Windsor Locks", "Aerospace/Defense", 41.930, -72.650, 140000, 16000, 110],
+                ["Medtronic Surgical Innovation", "North Haven", "MedTech", 41.380, -72.860, 140000, 18000, 114]
+            ],
+            "Delaware": [
+                ["Chemours Discovery Hub", "Newark", "Energy/Industrial", 39.680, -75.750, 136000, 18000, 104],
+                ["Siemens Healthineers Glasgow", "Newark", "MedTech", 39.630, -75.700, 134000, 16000, 104],
+                ["Incyte HQ", "Wilmington", "MedTech", 39.760, -75.550, 142000, 26000, 106],
+                ["ILC Dover", "Frederica", "Aerospace/Defense", 39.010, -75.470, 122000, 12000, 98]
+            ],
+            "District of Columbia": [
+                ["Washington Navy Yard / NAVSEA HQ", "Washington, D.C.", "Aerospace/Defense", 38.874, -76.995, 146000, 12000, 146],
+                ["Carnegie Science Earth & Planets Lab", "Washington, D.C.", "National Lab", 38.940, -77.070, 132000, 8000, 146]
+            ],
+            "Florida": [
+                ["Lockheed Martin Missiles & Fire Control", "Orlando", "Aerospace/Defense", 28.450, -81.430, 136000, 18000, 104],
+                ["Siemens Energy Orlando", "Orlando", "Energy/Industrial", 28.580, -81.200, 134000, 16000, 104],
+                ["Embraer Engineering & Technology Center", "Melbourne", "Aerospace/Defense", 28.100, -80.650, 130000, 14000, 102],
+                ["Pratt & Whitney Military Engines", "Jupiter", "Aerospace/Defense", 26.900, -80.250, 136000, 16000, 112],
+                ["Medtronic Jacksonville", "Jacksonville", "MedTech", 30.260, -81.560, 128000, 16000, 100]
+            ],
+            "Georgia": [
+                ["Google Atlanta (Midtown)", "Atlanta", "Big Tech", 33.784, -84.385, 168000, 58000, 108],
+                ["Lockheed Martin Marietta", "Marietta", "Aerospace/Defense", 33.920, -84.520, 134000, 16000, 102],
+                ["Gulfstream Aerospace HQ", "Savannah", "Aerospace/Defense", 32.130, -81.200, 132000, 16000, 98],
+                ["Hyundai Motor Group Metaplant America", "Ellabell", "Auto/Mobility", 32.130, -81.480, 124000, 14000, 95]
+            ],
+            "Hawaii": [
+                ["Pearl Harbor Naval Shipyard", "Pearl Harbor", "Aerospace/Defense", 21.354, -157.950, 132000, 8000, 160],
+                ["Maui High Performance Computing Center", "Kihei", "National Lab", 20.750, -156.450, 136000, 10000, 158],
+                ["W. M. Keck Observatory HQ", "Waimea", "National Lab", 20.020, -155.670, 126000, 8000, 150]
+            ],
+            "Idaho": [
+                ["Idaho National Laboratory", "Idaho Falls", "National Lab", 43.490, -112.040, 138000, 14000, 98],
+                ["HP Inc. Boise Campus", "Boise", "Big Tech", 43.600, -116.320, 136000, 22000, 104]
+            ],
+            "Illinois": [
+                ["Argonne National Laboratory", "Lemont", "National Lab", 41.710, -87.980, 140000, 12000, 110],
+                ["Fermilab", "Batavia", "National Lab", 41.840, -88.260, 138000, 10000, 106],
+                ["Google Chicago (Fulton Market)", "Chicago", "Big Tech", 41.886, -87.652, 168000, 55000, 114],
+                ["Motorola Solutions HQ", "Chicago", "Big Tech", 41.880, -87.640, 150000, 30000, 112],
+                ["John Deere Technology Innovation Center", "Moline", "Energy/Industrial", 41.500, -90.520, 132000, 18000, 90]
+            ],
+            "Indiana": [
+                ["Eli Lilly Technology Center", "Indianapolis", "MedTech", 39.760, -86.150, 140000, 26000, 92],
+                ["Allison Transmission HQ", "Indianapolis", "Auto/Mobility", 39.770, -86.270, 126000, 16000, 92],
+                ["Zimmer Biomet HQ", "Warsaw", "MedTech", 41.240, -85.840, 128000, 18000, 86],
+                ["NSWC Crane Division", "Crane", "Aerospace/Defense", 38.890, -86.840, 124000, 8000, 85],
+                ["Subaru of Indiana Automotive", "Lafayette", "Auto/Mobility", 40.400, -86.850, 118000, 12000, 88]
+            ],
+            "Iowa": [
+                ["John Deere Waterloo Works", "Waterloo", "Energy/Industrial", 42.490, -92.340, 124000, 16000, 86],
+                ["Corteva Agriscience Johnston", "Johnston", "Energy/Industrial", 41.670, -93.700, 128000, 16000, 92],
+                ["Workiva HQ", "Ames", "Big Tech", 42.020, -93.630, 132000, 22000, 90],
+                ["Vermeer Corporation", "Pella", "Energy/Industrial", 41.410, -92.920, 118000, 12000, 86]
+            ],
+            "Kansas": [
+                ["Spirit AeroSystems", "Wichita", "Aerospace/Defense", 37.650, -97.270, 124000, 14000, 88],
+                ["Textron Aviation", "Wichita", "Aerospace/Defense", 37.680, -97.220, 122000, 14000, 88],
+                ["T-Mobile Overland Park Campus", "Overland Park", "Big Tech", 38.920, -94.660, 138000, 24000, 96],
+                ["Black & Veatch HQ", "Overland Park", "Energy/Industrial", 38.900, -94.680, 132000, 16000, 96]
+            ],
+            "Kentucky": [
+                ["Toyota Motor Manufacturing Kentucky", "Georgetown", "Auto/Mobility", 38.230, -84.550, 124000, 14000, 90],
+                ["Lexmark International HQ", "Lexington", "Big Tech", 38.030, -84.530, 126000, 16000, 92],
+                ["BlueOval SK Battery Park", "Glendale", "Auto/Mobility", 37.620, -85.900, 122000, 14000, 86],
+                ["GM Bowling Green Assembly (Corvette)", "Bowling Green", "Auto/Mobility", 36.990, -86.380, 118000, 12000, 88]
+            ],
+            "Louisiana": [
+                ["Dow Louisiana Operations", "Plaquemine", "Energy/Industrial", 30.320, -91.240, 128000, 16000, 92],
+                ["Bollinger Shipyards", "Lockport", "Aerospace/Defense", 29.640, -90.540, 114000, 10000, 90],
+                ["Cyber Innovation Center", "Bossier City", "Aerospace/Defense", 32.510, -93.700, 120000, 10000, 88]
+            ],
+            "Maine": [
+                ["Pratt & Whitney North Berwick", "North Berwick", "Aerospace/Defense", 43.300, -70.730, 126000, 14000, 110],
+                ["Portsmouth Naval Shipyard", "Kittery", "Aerospace/Defense", 43.090, -70.720, 128000, 8000, 118],
+                ["The Jackson Laboratory", "Bar Harbor", "MedTech", 44.370, -68.200, 118000, 8000, 108]
+            ],
+            "Maryland": [
+                ["NASA Goddard Space Flight Center", "Greenbelt", "National Lab", 39.000, -76.850, 142000, 10000, 122],
+                ["NIST Gaithersburg", "Gaithersburg", "National Lab", 39.130, -77.220, 140000, 8000, 128],
+                ["AstraZeneca Gaithersburg R&D", "Gaithersburg", "MedTech", 39.100, -77.200, 148000, 26000, 128],
+                ["NAVAIR Patuxent River", "Patuxent River", "Aerospace/Defense", 38.280, -76.410, 136000, 8000, 110],
+                ["DEVCOM Army Research Lab", "Aberdeen", "Aerospace/Defense", 39.470, -76.130, 132000, 8000, 108]
+            ],
+            "Massachusetts": [
+                ["Google Cambridge (Kendall Sq.)", "Cambridge", "Big Tech", 42.363, -71.087, 182000, 72000, 158],
+                ["MIT Lincoln Laboratory", "Lexington", "National Lab", 42.459, -71.267, 160000, 15000, 150],
+                ["Analog Devices HQ", "Wilmington", "Semiconductors", 42.550, -71.170, 156000, 30000, 142],
+                ["RTX Raytheon Tewksbury", "Tewksbury", "Aerospace/Defense", 42.610, -71.210, 150000, 20000, 140],
+                ["Amazon Robotics Innovation Hub", "North Reading", "Big Tech", 42.580, -71.080, 170000, 52000, 142]
+            ],
+            "Michigan": [
+                ["Ford Research & Engineering Center", "Dearborn", "Auto/Mobility", 42.300, -83.230, 136000, 20000, 96],
+                ["Stellantis Chrysler Technology Center", "Auburn Hills", "Auto/Mobility", 42.650, -83.230, 132000, 18000, 96],
+                ["Toyota North America R&D", "York Township", "Auto/Mobility", 42.170, -83.660, 134000, 18000, 100],
+                ["U.S. Army DEVCOM Ground Vehicle Systems Center", "Warren", "Aerospace/Defense", 42.500, -83.040, 128000, 8000, 95],
+                ["Stryker Instruments", "Portage", "MedTech", 42.200, -85.580, 132000, 20000, 90]
+            ],
+            "Minnesota": [
+                ["Boston Scientific Maple Grove", "Maple Grove", "MedTech", 45.100, -93.450, 140000, 24000, 102],
+                ["Abbott Cardiovascular (St. Jude)", "St. Paul", "MedTech", 45.030, -93.100, 138000, 22000, 101],
+                ["Honeywell Aerospace Plymouth", "Plymouth", "Aerospace/Defense", 45.020, -93.460, 134000, 16000, 102],
+                ["Seagate Technology Shakopee", "Shakopee", "Semiconductors", 44.790, -93.500, 136000, 20000, 100],
+                ["Polaris Product Development Center", "Wyoming", "Auto/Mobility", 45.340, -92.980, 126000, 16000, 96]
+            ],
+            "Mississippi": [
+                ["Nissan Canton Vehicle Assembly", "Canton", "Auto/Mobility", 32.580, -90.040, 112000, 12000, 86],
+                ["Toyota Motor Manufacturing Mississippi", "Blue Springs", "Auto/Mobility", 34.400, -88.860, 110000, 12000, 84],
+                ["Airbus Helicopters Columbus", "Columbus", "Aerospace/Defense", 33.640, -88.450, 112000, 10000, 84],
+                ["U.S. Army Engineer R&D Center (ERDC)", "Vicksburg", "National Lab", 32.300, -90.860, 118000, 6000, 84]
+            ],
+            "Missouri": [
+                ["Honeywell Kansas City National Security Campus", "Kansas City", "National Lab", 38.850, -94.530, 130000, 12000, 94],
+                ["Oracle Health Innovations Campus", "Kansas City", "Big Tech", 38.930, -94.510, 136000, 20000, 94],
+                ["Bayer Crop Science Chesterfield", "Chesterfield", "Energy/Industrial", 38.660, -90.570, 136000, 22000, 94],
+                ["Emerson HQ", "St. Louis", "Energy/Industrial", 38.730, -90.300, 132000, 18000, 92],
+                ["Ford Kansas City Assembly", "Claycomo", "Auto/Mobility", 39.200, -94.480, 116000, 12000, 92]
+            ],
+            "Montana": [
+                ["Malmstrom AFB / Sentinel ICBM Program", "Great Falls", "Aerospace/Defense", 47.500, -111.190, 120000, 8000, 100],
+                ["Montana Tech / NorthWestern Energy", "Butte", "Energy/Industrial", 46.010, -112.550, 112000, 8000, 98]
+            ],
+            "Nebraska": [
+                ["U.S. Strategic Command (Offutt AFB)", "Bellevue", "Aerospace/Defense", 41.120, -95.920, 124000, 8000, 92],
+                ["Kiewit Corporation HQ", "Omaha", "Energy/Industrial", 41.260, -95.940, 128000, 16000, 92],
+                ["Hudl HQ", "Lincoln", "Big Tech", 40.810, -96.700, 124000, 16000, 90]
+            ],
+            "Nevada": [
+                ["Sierra Nevada Corporation HQ", "Sparks", "Aerospace/Defense", 39.530, -119.760, 134000, 16000, 108],
+                ["Redwood Materials", "McCarran", "Energy/Industrial", 39.540, -119.450, 140000, 28000, 106],
+                ["Nevada National Security Site Ops", "North Las Vegas", "National Lab", 36.220, -115.120, 132000, 8000, 104],
+                ["Light & Wonder Technology Center", "Las Vegas", "Big Tech", 36.070, -115.230, 132000, 20000, 104]
+            ],
+            "New Hampshire": [
+                ["L3Harris Insight Technology", "Londonderry", "Aerospace/Defense", 42.870, -71.370, 132000, 14000, 114],
+                ["Lonza Portsmouth", "Portsmouth", "MedTech", 43.080, -70.820, 128000, 14000, 116],
+                ["Hypertherm Associates HQ", "Hanover", "Energy/Industrial", 43.700, -72.250, 128000, 16000, 112]
+            ],
+            "New Jersey": [
+                ["Lockheed Martin RMS Moorestown", "Moorestown", "Aerospace/Defense", 39.960, -74.950, 142000, 16000, 118],
+                ["Johnson & Johnson MedTech", "Raritan", "MedTech", 40.570, -74.620, 146000, 26000, 124],
+                ["BD (Becton Dickinson) HQ", "Franklin Lakes", "MedTech", 41.020, -74.210, 144000, 24000, 130],
+                ["Princeton Plasma Physics Laboratory", "Plainsboro", "National Lab", 40.350, -74.600, 140000, 10000, 126],
+                ["Picatinny Arsenal (DEVCOM AC)", "Picatinny", "Aerospace/Defense", 40.940, -74.560, 132000, 8000, 124]
+            ],
+            "New Mexico": [
+                ["Los Alamos National Laboratory", "Los Alamos", "National Lab", 35.880, -106.300, 152000, 14000, 108],
+                ["Air Force Research Lab (Kirtland AFB)", "Albuquerque", "Aerospace/Defense", 35.050, -106.550, 134000, 8000, 95],
+                ["Intel Rio Rancho Fab", "Rio Rancho", "Semiconductors", 35.240, -106.660, 138000, 26000, 96],
+                ["White Sands Missile Range", "White Sands", "Aerospace/Defense", 32.380, -106.480, 122000, 6000, 88],
+                ["Spaceport America / Virgin Galactic", "Truth or Consequences", "Aerospace/Defense", 32.990, -106.970, 126000, 14000, 88]
+            ],
+            "New York": [
+                ["GE Aerospace Research Center", "Niskayuna", "Energy/Industrial", 42.820, -73.880, 146000, 18000, 108],
+                ["GlobalFoundries Fab 8", "Malta", "Semiconductors", 42.970, -73.760, 142000, 22000, 108],
+                ["Micron Clay Megafab", "Clay", "Semiconductors", 43.180, -76.180, 138000, 24000, 98],
+                ["Corning Sullivan Park R&D", "Corning", "Energy/Industrial", 42.150, -77.090, 138000, 18000, 94],
+                ["Lockheed Martin Owego", "Owego", "Aerospace/Defense", 42.100, -76.250, 134000, 14000, 94]
+            ],
+            "North Carolina": [
+                ["Epic Games HQ", "Cary", "Big Tech", 35.790, -78.810, 150000, 36000, 102],
+                ["Wolfspeed HQ", "Durham", "Semiconductors", 35.930, -78.870, 138000, 22000, 100],
+                ["Toyota Battery North Carolina", "Liberty", "Auto/Mobility", 35.830, -79.570, 118000, 14000, 92],
+                ["Fleet Readiness Center East", "Havelock", "Aerospace/Defense", 34.900, -76.880, 118000, 6000, 88],
+                ["Spirit AeroSystems Kinston", "Kinston", "Aerospace/Defense", 35.330, -77.610, 112000, 10000, 86]
+            ],
+            "North Dakota": [
+                ["Microsoft Fargo Campus", "Fargo", "Big Tech", 46.830, -96.830, 140000, 30000, 94],
+                ["Grand Forks AFB / Global Hawk Ops", "Grand Forks", "Aerospace/Defense", 47.950, -97.400, 120000, 10000, 92],
+                ["Bobcat Company Bismarck", "Bismarck", "Energy/Industrial", 46.810, -100.780, 116000, 12000, 90]
+            ],
+            "Ohio": [
+                ["Wright-Patterson AFB / AFRL", "Dayton", "Aerospace/Defense", 39.780, -84.050, 136000, 8000, 90],
+                ["NASA Glenn Research Center", "Cleveland", "National Lab", 41.410, -81.860, 136000, 10000, 92],
+                ["Intel Ohio One", "New Albany", "Semiconductors", 40.080, -82.750, 140000, 26000, 96],
+                ["Battelle Memorial Institute", "Columbus", "National Lab", 39.990, -83.020, 134000, 12000, 94],
+                ["Procter & Gamble Winton Hill", "Cincinnati", "Energy/Industrial", 39.210, -84.530, 132000, 18000, 92]
+            ],
+            "Oklahoma": [
+                ["Tinker AFB (OC-ALC)", "Midwest City", "Aerospace/Defense", 35.420, -97.390, 120000, 6000, 88],
+                ["American Airlines Tech Ops", "Tulsa", "Aerospace/Defense", 36.190, -95.880, 118000, 10000, 88],
+                ["Williams Companies HQ", "Tulsa", "Energy/Industrial", 36.160, -95.990, 128000, 16000, 88]
+            ],
+            "Oregon": [
+                ["Nike World HQ", "Beaverton", "Big Tech", 45.510, -122.830, 150000, 32000, 118],
+                ["Tektronix HQ", "Beaverton", "Energy/Industrial", 45.490, -122.810, 138000, 20000, 118],
+                ["Siemens EDA (Mentor) Campus", "Wilsonville", "Semiconductors", 45.310, -122.770, 146000, 28000, 114],
+                ["Daimler Truck North America HQ", "Portland", "Auto/Mobility", 45.570, -122.710, 134000, 18000, 116]
+            ],
+            "Pennsylvania": [
+                ["Google Pittsburgh (Bakery Square)", "Pittsburgh", "Big Tech", 40.457, -79.917, 162000, 50000, 98],
+                ["Westinghouse Electric HQ", "Cranberry Township", "Energy/Industrial", 40.700, -80.100, 136000, 18000, 96],
+                ["Boeing Vertical Lift", "Ridley Park", "Aerospace/Defense", 39.870, -75.320, 138000, 16000, 106],
+                ["Olympus America / B. Braun", "Center Valley", "MedTech", 40.530, -75.400, 134000, 18000, 98],
+                ["Penn State Applied Research Laboratory", "State College", "National Lab", 40.800, -77.860, 128000, 8000, 96]
+            ],
+            "Rhode Island": [
+                ["Electric Boat Quonset Point", "North Kingstown", "Aerospace/Defense", 41.590, -71.410, 128000, 10000, 112],
+                ["Amgen Rhode Island", "West Greenwich", "MedTech", 41.620, -71.600, 136000, 18000, 112],
+                ["CVS Health Digital", "Woonsocket", "Big Tech", 42.000, -71.510, 138000, 20000, 110]
+            ],
+            "South Carolina": [
+                ["Michelin North America HQ", "Greenville", "Auto/Mobility", 34.830, -82.290, 128000, 16000, 94],
+                ["GE Vernova Gas Power", "Greenville", "Energy/Industrial", 34.780, -82.310, 128000, 14000, 94],
+                ["Lockheed Martin F-16 Line", "Greenville", "Aerospace/Defense", 34.750, -82.350, 124000, 12000, 94],
+                ["Volvo Cars Ridgeville", "Ridgeville", "Auto/Mobility", 33.080, -80.290, 118000, 12000, 92],
+                ["Savannah River National Laboratory", "Aiken", "National Lab", 33.340, -81.740, 134000, 10000, 92]
+            ],
+            "South Dakota": [
+                ["Ellsworth AFB (B-21 Raider)", "Box Elder", "Aerospace/Defense", 44.140, -103.100, 116000, 6000, 92],
+                ["Sanford Underground Research Facility", "Lead", "National Lab", 44.350, -103.750, 118000, 6000, 92],
+                ["POET HQ", "Sioux Falls", "Energy/Industrial", 43.550, -96.730, 118000, 12000, 92]
+            ],
+            "Tennessee": [
+                ["Oracle Nashville Campus", "Nashville", "Big Tech", 36.150, -86.760, 150000, 34000, 104],
+                ["Nissan North America HQ", "Franklin", "Auto/Mobility", 35.930, -86.830, 128000, 16000, 98],
+                ["Volkswagen Chattanooga Engineering Center", "Chattanooga", "Auto/Mobility", 35.070, -85.100, 122000, 14000, 92],
+                ["Arnold Engineering Development Complex", "Tullahoma", "Aerospace/Defense", 35.390, -86.070, 124000, 8000, 88],
+                ["Ford BlueOval City", "Stanton", "Auto/Mobility", 35.460, -89.430, 118000, 12000, 86]
+            ],
+            "Texas": [
+                ["Texas Instruments HQ", "Dallas", "Semiconductors", 32.910, -96.750, 146000, 30000, 104],
+                ["Samsung Taylor Fab", "Taylor", "Semiconductors", 30.530, -97.420, 144000, 26000, 104],
+                ["Lockheed Martin Aeronautics", "Fort Worth", "Aerospace/Defense", 32.770, -97.440, 140000, 16000, 100],
+                ["NASA Johnson Space Center", "Houston", "National Lab", 29.560, -95.090, 138000, 10000, 98],
+                ["SpaceX Starbase", "Starbase", "Aerospace/Defense", 25.990, -97.180, 140000, 40000, 90]
+            ],
+            "Utah": [
+                ["Qualtrics HQ", "Provo", "Big Tech", 40.250, -111.660, 140000, 30000, 104],
+                ["Texas Instruments LFAB", "Lehi", "Semiconductors", 40.400, -111.880, 134000, 22000, 106],
+                ["L3Harris Salt Lake City", "Salt Lake City", "Aerospace/Defense", 40.770, -111.970, 130000, 14000, 104],
+                ["BD Medical Sandy", "Sandy", "MedTech", 40.560, -111.890, 128000, 16000, 106],
+                ["Hill AFB (OO-ALC)", "Layton", "Aerospace/Defense", 41.120, -111.970, 124000, 6000, 100]
+            ],
+            "Vermont": [
+                ["General Dynamics OTS Williston", "Williston", "Aerospace/Defense", 44.440, -73.080, 124000, 10000, 114],
+                ["Collins Aerospace Vergennes", "Vergennes", "Aerospace/Defense", 44.170, -73.250, 122000, 10000, 108]
+            ],
+            "Virginia": [
+                ["AWS Herndon Campus", "Herndon", "Big Tech", 38.960, -77.390, 168000, 52000, 132],
+                ["Micron Manassas Fab", "Manassas", "Semiconductors", 38.770, -77.510, 140000, 22000, 124],
+                ["NSWC Dahlgren Division", "Dahlgren", "Aerospace/Defense", 38.330, -77.040, 132000, 8000, 108],
+                ["NASA Langley Research Center", "Hampton", "National Lab", 37.090, -76.380, 136000, 8000, 100],
+                ["Newport News Shipbuilding (HII)", "Newport News", "Aerospace/Defense", 36.990, -76.430, 126000, 10000, 100]
+            ],
+            "Washington": [
+                ["Amazon South Lake Union HQ", "Seattle", "Big Tech", 47.620, -122.340, 178000, 78000, 152],
+                ["Boeing Commercial Airplanes Everett", "Everett", "Aerospace/Defense", 47.920, -122.270, 148000, 18000, 128],
+                ["Blue Origin HQ", "Kent", "Aerospace/Defense", 47.390, -122.240, 156000, 30000, 130],
+                ["Pacific Northwest National Laboratory", "Richland", "National Lab", 46.350, -119.280, 142000, 10000, 104],
+                ["Schweitzer Engineering Laboratories", "Pullman", "Energy/Industrial", 46.740, -117.150, 128000, 16000, 98]
+            ],
+            "West Virginia": [
+                ["NETL Morgantown", "Morgantown", "National Lab", 39.670, -79.970, 128000, 8000, 88],
+                ["Toyota Motor Manufacturing West Virginia", "Buffalo", "Auto/Mobility", 38.630, -81.980, 112000, 10000, 84],
+                ["Green Bank Observatory", "Green Bank", "National Lab", 38.430, -79.840, 110000, 6000, 82]
+            ],
+            "Wisconsin": [
+                ["Epic Systems Campus", "Verona", "Big Tech", 42.990, -89.560, 138000, 20000, 100],
+                ["Harley-Davidson Product Development Center", "Wauwatosa", "Auto/Mobility", 43.030, -88.060, 126000, 14000, 94],
+                ["Oshkosh Corporation HQ", "Oshkosh", "Auto/Mobility", 44.020, -88.550, 124000, 14000, 90],
+                ["Mercury Marine", "Fond du Lac", "Auto/Mobility", 43.780, -88.430, 120000, 12000, 88],
+                ["Kohler Co. HQ", "Kohler", "Energy/Industrial", 43.740, -87.780, 122000, 12000, 90]
+            ],
+            "Wyoming": [
+                ["F.E. Warren AFB (Sentinel ICBM)", "Cheyenne", "Aerospace/Defense", 41.150, -104.860, 120000, 6000, 95],
+                ["Microsoft Cheyenne Datacenter", "Cheyenne", "Big Tech", 41.110, -104.780, 128000, 20000, 95],
+                ["UW Energy Innovation Center", "Laramie", "Energy/Industrial", 41.310, -105.570, 112000, 6000, 92]
+            ]
+        };
+
+        // Build each state's campus list (flagship + extras) and state-level averages
+        const ALL_CAMPUSES = [];
+        const CAMPUS_BY_ID = {};
         Object.keys(STATE_COMP_DATA).forEach(stateName => {
             const d = STATE_COMP_DATA[stateName];
             d.state = stateName;
-            d.totalComp = d.baseSalary + d.bonusRsu;
-            d.colAdjusted = Math.round((d.totalComp / d.colIndex) * 100);
+            const flagship = {
+                campus: d.campus, city: d.city, sector: d.sector, lat: d.lat, lng: d.lng,
+                baseSalary: d.baseSalary, bonusRsu: d.bonusRsu, colIndex: d.colIndex, flagship: true
+            };
+            const extras = (EXTRA_CAMPUSES[stateName] || []).map(
+                ([campus, city, sector, lat, lng, baseSalary, bonusRsu, colIndex]) =>
+                    ({ campus, city, sector, lat, lng, baseSalary, bonusRsu, colIndex, flagship: false })
+            );
+            d.campuses = [flagship, ...extras].map((c, i) => {
+                c.id = `${d.abbr}-${i}`;
+                c.state = stateName;
+                c.abbr = d.abbr;
+                c.totalComp = c.baseSalary + c.bonusRsu;
+                c.colAdjusted = Math.round((c.totalComp / c.colIndex) * 100);
+                ALL_CAMPUSES.push(c);
+                CAMPUS_BY_ID[c.id] = c;
+                return c;
+            });
+            const avg = key => Math.round(d.campuses.reduce((sum, c) => sum + c[key], 0) / d.campuses.length);
+            d.baseSalary = avg("baseSalary");
+            d.bonusRsu = avg("bonusRsu");
+            d.totalComp = avg("totalComp");
+            d.colIndex = avg("colIndex");
+            d.colAdjusted = avg("colAdjusted");
         });
 
         // Sector badge color mapping
@@ -543,19 +894,19 @@
             totalComp: {
                 label: "Total Compensation",
                 shortLabel: "Total Comp",
-                grades: [130000, 150000, 165000, 180000, 200000, 230000],
+                grades: [135000, 142000, 148000, 155000, 165000, 180000],
                 colors: ["#1e293b", "#1e3a5f", "#1d5b79", "#0d9488", "#22c55e", "#a3e635", "#fde047"]
             },
             baseSalary: {
                 label: "Base Salary Only",
                 shortLabel: "Base Salary",
-                grades: [125000, 135000, 145000, 155000, 165000, 175000],
+                grades: [120000, 125000, 130000, 135000, 140000, 150000],
                 colors: ["#1e293b", "#1e3a5f", "#1d5b79", "#0d9488", "#22c55e", "#a3e635", "#fde047"]
             },
             colAdjusted: {
                 label: "COL-Adjusted Total Comp",
                 shortLabel: "COL-Adjusted",
-                grades: [135000, 150000, 160000, 170000, 180000, 190000],
+                grades: [125000, 140000, 147000, 153000, 158000, 163000],
                 colors: ["#1e293b", "#312e81", "#4338ca", "#0284c7", "#0d9488", "#10b981", "#fde047"]
             }
         };
@@ -645,21 +996,75 @@
             `;
         }
 
+        function campusLabel(n) {
+            return `${n} campus${n === 1 ? "" : "es"}`;
+        }
+
+        // State summary popup: averages plus a clickable list of its campuses
+        function buildStatePopupHTML(d) {
+            const rows = [...d.campuses]
+                .sort((a, b) => b[activeMetric] - a[activeMetric])
+                .map(c => {
+                    const pin = (SECTOR_COLORS[c.sector] || SECTOR_COLORS["Big Tech"]).pin;
+                    return `
+                        <button data-campus-id="${c.id}" class="w-full text-left flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg hover:bg-slate-800 transition-colors">
+                            <span class="flex items-center gap-2 min-w-0">
+                                <span class="w-2 h-2 rounded-full shrink-0" style="background:${pin}"></span>
+                                <span class="min-w-0">
+                                    <span class="block text-[11px] font-semibold text-slate-100 truncate">${c.campus}</span>
+                                    <span class="block text-[10px] text-slate-400 truncate">${c.city}</span>
+                                </span>
+                            </span>
+                            <span class="text-[11px] font-bold text-slate-200 tabular-nums shrink-0">${formatCompact(c[activeMetric])}</span>
+                        </button>`;
+                }).join("");
+            return `
+                <div class="p-4">
+                    <div class="text-xs font-bold uppercase tracking-wider text-sky-400">${d.state} (${d.abbr})</div>
+                    <div class="text-sm font-bold text-white leading-snug mt-0.5">State average · ${campusLabel(d.campuses.length)}</div>
+                    <div class="grid grid-cols-3 gap-2 bg-slate-950/70 p-2.5 rounded-xl border border-slate-800 text-xs mt-2">
+                        <div>
+                            <div class="text-[10px] text-slate-400">Base</div>
+                            <div class="font-semibold text-slate-100 tabular-nums">${formatCompact(d.baseSalary)}</div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] text-slate-400">Total Comp</div>
+                            <div class="font-bold text-white tabular-nums">${formatCompact(d.totalComp)}</div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] text-slate-400">COL-Adj.</div>
+                            <div class="font-bold text-sky-400 tabular-nums">${formatCompact(d.colAdjusted)}</div>
+                        </div>
+                    </div>
+                    <div class="mt-2 text-[10px] uppercase tracking-wider text-slate-500 font-semibold">Campuses · ${METRIC_CONFIG[activeMetric].shortLabel}</div>
+                    <div class="mt-1 max-h-56 overflow-y-auto -mx-2">${rows}</div>
+                </div>
+            `;
+        }
+
+        // Hover card handles both a state (average) and a single campus
         function updateHoverCard(d) {
             const hoverContent = document.getElementById("hoverContent");
             if (!d) {
                 hoverContent.innerHTML = `Hover over any state to inspect compensation, or click a state / campus marker for full breakdown.`;
                 return;
             }
+            const isState = Array.isArray(d.campuses);
             const metricVal = d[activeMetric];
-            const metricLabel = METRIC_CONFIG[activeMetric].shortLabel;
+            const title = isState ? d.state : d.campus;
+            const line2 = isState
+                ? `State average of ${campusLabel(d.campuses.length)}`
+                : `${d.city}, ${d.abbr}`;
+            const line3 = isState
+                ? d.campuses.map(c => c.campus).join(" · ")
+                : d.sector;
             hoverContent.innerHTML = `
                 <div class="flex items-baseline justify-between gap-2">
-                    <span class="text-sm font-bold text-white">${d.state}</span>
+                    <span class="text-sm font-bold text-white truncate">${title}</span>
                     <span class="text-sm font-extrabold text-sky-400 tabular-nums">${formatCurrency(metricVal)}</span>
                 </div>
-                <div class="text-[11px] text-slate-300 font-medium mt-0.5 truncate">${d.campus}</div>
-                <div class="text-[10px] text-slate-400 mb-2">${d.city} • ${d.sector}</div>
+                <div class="text-[11px] text-slate-300 font-medium mt-0.5 truncate">${line2}</div>
+                <div class="text-[10px] text-slate-400 mb-2 line-clamp-2">${line3}</div>
                 <div class="grid grid-cols-3 gap-1.5 pt-2 border-t border-slate-800 text-[10px]">
                     <div>
                         <span class="text-slate-400 block">Base</span>
@@ -718,19 +1123,28 @@
             scaleEl.innerHTML = html;
         }
 
+        let expandedState = null;
+
+        function campusMatches(c, q) {
+            return (
+                c.campus.toLowerCase().includes(q) ||
+                c.city.toLowerCase().includes(q) ||
+                c.sector.toLowerCase().includes(q)
+            );
+        }
+
         function renderLeaderboard() {
             const listEl = document.getElementById("leaderboardList");
             const q = searchQuery.trim().toLowerCase();
 
+            // A state shows if its own name matches or any of its campuses match
             const sorted = Object.values(STATE_COMP_DATA)
                 .filter(d => {
                     if (!q) return true;
                     return (
                         d.state.toLowerCase().includes(q) ||
-                        d.abbr.toLowerCase().includes(q) ||
-                        d.campus.toLowerCase().includes(q) ||
-                        d.city.toLowerCase().includes(q) ||
-                        d.sector.toLowerCase().includes(q)
+                        d.abbr.toLowerCase() === q ||
+                        d.campuses.some(c => campusMatches(c, q))
                     );
                 })
                 .sort((a, b) => b[activeMetric] - a[activeMetric]);
@@ -748,8 +1162,32 @@
             listEl.innerHTML = sorted.map(d => {
                 const rank = rankMap[d.state];
                 const badgeColor = getColorForValue(d[activeMetric], activeMetric);
+                const stateMatch = !q || d.state.toLowerCase().includes(q) || d.abbr.toLowerCase() === q;
+                // Expand the clicked state, or any state whose campuses (not name) match the search
+                const isOpen = expandedState === d.state || (q && !stateMatch);
+                const campuses = [...d.campuses]
+                    .filter(c => stateMatch || campusMatches(c, q))
+                    .sort((a, b) => b[activeMetric] - a[activeMetric]);
+                const campusRows = isOpen ? `
+                    <div class="mt-1 mb-1 ml-8 space-y-1">
+                        ${campuses.map(c => {
+                            const pin = (SECTOR_COLORS[c.sector] || SECTOR_COLORS["Big Tech"]).pin;
+                            return `
+                            <button data-campus-id="${c.id}" class="campus-item w-full text-left px-2 py-1.5 rounded-lg bg-slate-900/70 hover:bg-slate-800 border border-slate-800/70 flex items-center justify-between gap-2">
+                                <span class="flex items-center gap-2 min-w-0">
+                                    <span class="w-2 h-2 rounded-full shrink-0" style="background:${pin}"></span>
+                                    <span class="min-w-0">
+                                        <span class="block text-[11px] font-medium text-slate-200 truncate">${c.campus}</span>
+                                        <span class="block text-[10px] text-slate-500 truncate">${c.city} • ${c.sector}</span>
+                                    </span>
+                                </span>
+                                <span class="text-[11px] font-semibold text-slate-200 tabular-nums shrink-0">${formatCompact(c[activeMetric])}</span>
+                            </button>`;
+                        }).join("")}
+                    </div>` : "";
                 return `
-                    <button data-state="${d.state}" class="leaderboard-item w-full text-left p-2.5 rounded-xl bg-slate-950/60 hover:bg-slate-800/90 border border-slate-800/80 hover:border-slate-700 transition-all flex items-center justify-between gap-2 group">
+                    <div>
+                    <button data-state="${d.state}" aria-expanded="${isOpen}" class="leaderboard-item w-full text-left p-2.5 rounded-xl ${isOpen ? "bg-slate-800/90 border-slate-700" : "bg-slate-950/60 border-slate-800/80"} hover:bg-slate-800/90 border hover:border-slate-700 transition-all flex items-center justify-between gap-2 group">
                         <div class="flex items-center gap-2.5 min-w-0">
                             <span class="w-6 h-6 rounded-lg text-[11px] font-bold flex items-center justify-center shrink-0 bg-slate-800 text-slate-300 group-hover:bg-sky-600 group-hover:text-white transition-colors tabular-nums">
                                 ${rank}
@@ -759,7 +1197,7 @@
                                     <span>${d.state}</span>
                                     <span class="text-[10px] font-normal text-slate-400">(${d.abbr})</span>
                                 </div>
-                                <div class="text-[10px] text-slate-400 truncate">${d.campus}</div>
+                                <div class="text-[10px] text-slate-400 truncate">${isOpen ? "▾" : "▸"} ${campusLabel(d.campuses.length)} · avg</div>
                             </div>
                         </div>
                         <div class="text-right shrink-0">
@@ -770,14 +1208,25 @@
                             <div class="text-[10px] text-slate-500 tabular-nums">COL ${d.colIndex}</div>
                         </div>
                     </button>
+                    ${campusRows}
+                    </div>
                 `;
             }).join("");
 
-            // Attach click handlers to fly to state & open popup
+            // State row: toggle its campus list and fly to the state
             listEl.querySelectorAll(".leaderboard-item").forEach(btn => {
                 btn.addEventListener("click", () => {
                     const stateName = btn.getAttribute("data-state");
-                    focusState(stateName);
+                    expandedState = expandedState === stateName ? null : stateName;
+                    renderLeaderboard();
+                    if (expandedState) focusState(stateName);
+                });
+            });
+
+            // Campus row: fly to the campus and open its popup
+            listEl.querySelectorAll(".campus-item").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    focusCampus(btn.getAttribute("data-campus-id"));
                     // On mobile, collapse sidebar so user sees the map
                     if (window.innerWidth < 768) {
                         toggleSidebar(false);
@@ -797,11 +1246,22 @@
                 map.flyTo([d.lat, d.lng], 7, { duration: 0.9 });
             }
 
-            // Open popup at campus location
+            // Open the state summary popup at the flagship campus
             L.popup({ maxWidth: 320 })
                 .setLatLng([d.lat, d.lng])
-                .setContent(buildPopupHTML(d))
+                .setContent(buildStatePopupHTML(d))
                 .openOn(map);
+        }
+
+        function focusCampus(id) {
+            const c = CAMPUS_BY_ID[id];
+            if (!c) return;
+            map.flyTo([c.lat, c.lng], Math.max(map.getZoom(), 10), { duration: 0.9 });
+            L.popup({ maxWidth: 320 })
+                .setLatLng([c.lat, c.lng])
+                .setContent(buildPopupHTML(c))
+                .openOn(map);
+            updateHoverCard(c);
         }
 
         /**
@@ -833,21 +1293,22 @@
         function buildCampusMarkers() {
             campusLayerGroup = L.layerGroup();
 
-            Object.values(STATE_COMP_DATA).forEach(d => {
-                const sectorStyle = SECTOR_COLORS[d.sector] || SECTOR_COLORS["Big Tech"];
+            ALL_CAMPUSES.forEach(c => {
+                const sectorStyle = SECTOR_COLORS[c.sector] || SECTOR_COLORS["Big Tech"];
+                const size = c.flagship ? 14 : 11;
                 const icon = L.divIcon({
                     className: "",
-                    html: `<div class="campus-pin" style="background:${sectorStyle.pin};" title="${d.campus} (${d.city}, ${d.abbr})"></div>`,
-                    iconSize: [14, 14],
-                    iconAnchor: [7, 7]
+                    html: `<div class="campus-pin${c.flagship ? "" : " campus-pin-sm"}" style="background:${sectorStyle.pin};" title="${c.campus} (${c.city}, ${c.abbr})"></div>`,
+                    iconSize: [size, size],
+                    iconAnchor: [size / 2, size / 2]
                 });
 
-                const marker = L.marker([d.lat, d.lng], { icon })
-                    .bindPopup(buildPopupHTML(d), { maxWidth: 320 });
+                const marker = L.marker([c.lat, c.lng], { icon, zIndexOffset: c.flagship ? 100 : 0 })
+                    .bindPopup(() => buildPopupHTML(c), { maxWidth: 320 });
 
-                marker.on("mouseover", () => updateHoverCard(d));
+                marker.on("mouseover", () => updateHoverCard(c));
                 marker.addTo(campusLayerGroup);
-                campusMarkersMap[d.state] = marker;
+                campusMarkersMap[c.id] = marker;
             });
 
             if (showCampusMarkers) {
@@ -925,6 +1386,11 @@
             });
 
             buildCampusMarkers();
+            map.on("popupopen", (e) => {
+                e.popup.getElement().querySelectorAll("[data-campus-id]").forEach(btn => {
+                    btn.addEventListener("click", () => focusCampus(btn.getAttribute("data-campus-id")));
+                });
+            });
             loadGeoJSON();
             updateLegend();
             renderLeaderboard();

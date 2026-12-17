@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>U.S. Major Electric Utilities &amp; Service Areas</title>
+
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Leaflet.js CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        /* Custom sleek scrollbars */
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 9999px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover { background-color: #94a3b8; }
+
+        /* Utility HQ markers */
+        .utility-marker-wrapper { display: flex; align-items: center; justify-content: center; }
+        .utility-marker-dot {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.18s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.18s ease;
+            cursor: pointer;
+        }
+        .utility-marker-dot svg { width: 10px; height: 10px; color: #ffffff; }
+        .utility-marker-dot:hover,
+        .utility-marker-dot.active {
+            transform: scale(1.45);
+            box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.35), 0 4px 12px rgba(15, 23, 42, 0.55);
+        }
+
+        /* Service area outline animation */
+        .territory-active {
+            animation: territory-dash 22s linear infinite;
+        }
+        @keyframes territory-dash {
+            to { stroke-dashoffset: -400; }
+        }
+
+        /* Custom Leaflet Popup Styling */
+        .leaflet-popup-content-wrapper {
+            border-radius: 14px !important;
+            padding: 0 !important;
+            overflow: hidden;
+            box-shadow: 0 14px 32px -6px rgba(15, 23, 42, 0.25), 0 4px 12px -2px rgba(15, 23, 42, 0.12) !important;
+            border: 1px solid #e2e8f0;
+        }
+        .leaflet-popup-content {
+            margin: 0 !important;
+            width: 310px !important;
+            font-family: 'Inter', sans-serif !important;
+        }
+        .leaflet-popup-tip {
+            background: #ffffff !important;
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+        }
+        .leaflet-container a.leaflet-popup-close-button {
+            top: 10px !important;
+            right: 10px !important;
+            color: #64748b !important;
+            font-size: 18px !important;
+            width: 24px !important;
+            height: 24px !important;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 6px;
+            transition: background-color 0.15s, color 0.15s;
+        }
+        .leaflet-container a.leaflet-popup-close-button:hover {
+            background-color: #f1f5f9;
+            color: #0f172a !important;
+        }
+
+        /* Style Leaflet Layer Control */
+        .leaflet-control-layers {
+            border-radius: 12px !important;
+            border: 1px solid #e2e8f0 !important;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.15) !important;
+            font-family: 'Inter', sans-serif !important;
+            font-size: 12px !important;
+            color: #1e293b !important;
+        }
+        .leaflet-control-layers-expanded { padding: 8px 12px !important; }
+        .leaflet-top.leaflet-left { margin-top: 12px; margin-left: 12px; }
+        /* Keep zoom buttons clear of the floating "Filters & Utilities" button on small screens */
+        @media (max-width: 767px) {
+            .leaflet-top.leaflet-left { margin-top: 60px; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 h-screen w-screen flex overflow-hidden">
+
+    <!-- Left Sidebar Panel (Collapsible Drawer on Mobile) -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-[500] w-[90vw] max-w-[420px] md:w-[400px] lg:w-[430px] bg-white border-r border-slate-200 flex flex-col h-screen shrink-0 transition-transform duration-300 -translate-x-full md:translate-x-0 shadow-2xl md:shadow-none">
+
+        <!-- Dark Slate Header with Electric-Blue Accent -->
+        <div class="bg-slate-900 text-white border-b-4 border-sky-500 p-4 sm:p-5 shrink-0">
+            <div class="flex items-start justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-sky-500 text-slate-950 flex items-center justify-center shadow-md shrink-0">
+                        <!-- Lightning Bolt Icon -->
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-tight text-white">U.S. Major Electric Utilities</h1>
+                        <p class="text-[11px] text-slate-400 font-medium mt-0.5">Who powers each region &amp; the area they serve</p>
+                    </div>
+                </div>
+                <!-- Close Drawer Button (Mobile Only) -->
+                <button id="close-sidebar-btn" class="md:hidden p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition-colors" aria-label="Close sidebar">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Live Count & Reset Filters Row -->
+            <div class="flex items-center justify-between mt-4 pt-3 border-t border-slate-800">
+                <div class="flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+                    <span id="utility-count-label" class="text-xs font-bold text-sky-400 tracking-wide">0 of 0 Utilities</span>
+                </div>
+                <button id="reset-filters-btn" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-sky-400 border border-slate-700 transition-colors cursor-pointer">
+                    Reset Filters
+                </button>
+            </div>
+        </div>
+
+        <!-- Search & Filters Container -->
+        <div class="p-4 border-b border-slate-200 bg-slate-50/80 space-y-3.5 shrink-0">
+            <!-- Real-time Search Input -->
+            <div class="relative">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input
+                    type="text"
+                    id="search-input"
+                    placeholder="Search utility, city, state, grid region..."
+                    class="w-full pl-10 pr-9 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-sky-500/40 focus:border-sky-500 transition-all placeholder:text-slate-400 shadow-sm"
+                >
+                <button id="clear-search-btn" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-700 rounded-md" title="Clear search">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Ownership Filter Pills -->
+            <div>
+                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Ownership</div>
+                <div id="ownership-pills" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Grid Region Filter Pills -->
+            <div>
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Grid Region</span>
+                    <span class="text-[10px] text-slate-400 font-medium">Click to isolate</span>
+                </div>
+                <div id="region-pills" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- Show All Service Areas Toggle -->
+            <label class="flex items-center justify-between gap-2 cursor-pointer select-none">
+                <span class="text-[11px] font-semibold text-slate-600">Show all service areas</span>
+                <input id="show-all-toggle" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-sky-500 focus:ring-sky-500 cursor-pointer">
+            </label>
+        </div>
+
+        <!-- Scrollable Matching Utilities List -->
+        <div id="utility-list" class="flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2 bg-slate-100/70"></div>
+
+        <!-- Methodology Footer -->
+        <div class="px-4 py-2.5 border-t border-slate-200 bg-white text-[10px] leading-relaxed text-slate-500 shrink-0">
+            <strong class="text-slate-700">About this map:</strong> Pins mark each utility's headquarters. Service areas are simplified, hand-drawn outlines, not official territory maps.
+            Customer counts, capacity and generation mix are approximate recent figures based on public EIA data and company reports.
+        </div>
+    </aside>
+
+    <!-- Mobile Backdrop Overlay -->
+    <div id="mobile-backdrop" class="fixed inset-0 bg-slate-950/40 backdrop-blur-[1px] z-[450] hidden md:hidden transition-opacity"></div>
+
+    <!-- Full-Height Interactive Map Container -->
+    <main class="relative flex-1 h-full w-full bg-slate-200">
+        <div id="map" class="w-full h-full z-10"></div>
+
+        <!-- Mobile Floating Toggle Button -->
+        <button id="mobile-toggle-btn" class="md:hidden fixed top-3 left-3 z-[400] flex items-center gap-2 px-3.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-lg border border-slate-700 transition-all active:scale-95">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            <span>Filters &amp; Utilities</span>
+            <span id="mobile-count-badge" class="px-1.5 py-0.5 rounded-md bg-sky-500 text-slate-950 text-[10px] font-extrabold">0</span>
+        </button>
+
+        <!-- Floating Reset View Button -->
+        <div class="absolute top-3 right-3 z-[400]">
+            <button id="reset-view-btn" class="flex items-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-800 text-xs font-bold rounded-xl shadow-md border border-slate-200/90 transition-all active:scale-95 cursor-pointer">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                Reset View
+            </button>
+        </div>
+
+        <!-- Generation Mix Legend -->
+        <div class="absolute bottom-16 left-3 z-[400] bg-white/95 backdrop-blur rounded-xl shadow-md border border-slate-200/90 px-3 py-2.5 hidden sm:block">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Owned Generation Mix</div>
+            <div id="mix-legend" class="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-700"></div>
+        </div>
+    </main>
+
+    <script>
+        // ==========================================
+        // 1. CATEGORY STYLES
+        // ==========================================
+        const OWNERSHIP_TYPES = ["All Types", "Investor-Owned", "Public Power", "Federal", "Cooperative"];
+
+        const OWNERSHIP_STYLES = {
+            "Investor-Owned": "bg-sky-100 text-sky-800 border-sky-200",
+            "Public Power":   "bg-emerald-100 text-emerald-800 border-emerald-200",
+            "Federal":        "bg-violet-100 text-violet-800 border-violet-200",
+            "Cooperative":    "bg-amber-100 text-amber-800 border-amber-200"
+        };
+
+        // ISO/RTO markets plus the two large non-RTO regions
+        const REGIONS = ["CAISO", "ERCOT", "SPP", "MISO", "PJM", "NYISO", "ISO-NE", "Southeast", "West"];
+
+        const MIX_SOURCES = {
+            gas:     { label: "Natural Gas",   color: "#f97316" },
+            coal:    { label: "Coal",          color: "#475569" },
+            nuclear: { label: "Nuclear",       color: "#a855f7" },
+            hydro:   { label: "Hydro",         color: "#0ea5e9" },
+            renew:   { label: "Wind & Solar",  color: "#22c55e" },
+            oil:     { label: "Oil",           color: "#78350f" },
+            other:   { label: "Other",         color: "#cbd5e1" }
+        };
+
+        // Distinct colors cycled across utilities (territory fill + marker)
+        const PALETTE = [
+            "#2563eb", "#dc2626", "#059669", "#7c3aed", "#ea580c", "#0891b2",
+            "#db2777", "#65a30d", "#9333ea", "#0d9488", "#c2410c", "#4f46e5",
+            "#be123c", "#15803d", "#b45309", "#1d4ed8"
+        ];
+
+        // ==========================================
+        // 2. DATASET: MAJOR U.S. ELECTRIC UTILITIES
+        //    customers: electric accounts in millions (null = wholesale only)
+        //    capacityGW: approximate owned generating capacity (0 = delivery-only utility)
+        //    mix: approximate share of owned generation (%)
+        //    territory: one or more simplified outline rings of [lat, lng]
+        // ==========================================
+        const UTILITIES = [
+            // ---------------- West ----------------
+            {
+                name: "Pacific Gas and Electric (PG&E)", parent: "PG&E Corporation", ownership: "Investor-Owned",
+                city: "Oakland", state: "CA", lat: 37.805, lng: -122.273, regions: ["CAISO"],
+                states: "Northern & Central California", customers: 5.5, capacityGW: 7.7,
+                mix: { nuclear: 45, hydro: 35, gas: 15, renew: 5 },
+                notes: "Largest utility in California by area; owns Diablo Canyon, the state's last nuclear plant, and a large hydro system in the Sierra Nevada.",
+                territory: [[[41.75,-124.2],[41.5,-122.4],[40.6,-121.0],[39.5,-120.2],[38.7,-120.0],[37.6,-119.5],[36.8,-119.0],[35.8,-118.9],[35.0,-119.2],[34.9,-120.6],[35.6,-121.3],[36.6,-121.95],[37.5,-122.5],[38.3,-123.1],[39.3,-123.8],[40.4,-124.4]]]
+            },
+            {
+                name: "Southern California Edison", parent: "Edison International", ownership: "Investor-Owned",
+                city: "Rosemead", state: "CA", lat: 34.068, lng: -118.072, regions: ["CAISO"],
+                states: "Southern & Central California", customers: 5.2, capacityGW: 3.0,
+                mix: { gas: 50, hydro: 35, renew: 15 },
+                notes: "Serves about 15 million people across 50,000 square miles, from the Central Valley to the Mexican border region, excluding Los Angeles city and San Diego.",
+                territory: [[[37.5,-119.3],[36.5,-118.0],[35.8,-117.6],[35.1,-114.65],[34.3,-114.15],[33.7,-114.5],[33.4,-115.6],[33.8,-116.6],[33.6,-117.3],[33.4,-117.6],[33.7,-118.1],[34.0,-118.5],[34.3,-119.3],[34.5,-120.3],[35.0,-119.5],[36.0,-118.9]]]
+            },
+            {
+                name: "San Diego Gas & Electric", parent: "Sempra", ownership: "Investor-Owned",
+                city: "San Diego", state: "CA", lat: 32.826, lng: -117.14, regions: ["CAISO"],
+                states: "San Diego & southern Orange counties", customers: 1.5, capacityGW: 1.2,
+                mix: { gas: 85, renew: 15 },
+                notes: "Compact, dense territory; a leader in grid-scale battery storage in Southern California.",
+                territory: [[[33.5,-117.75],[33.45,-117.25],[33.25,-116.7],[33.0,-116.1],[32.62,-116.1],[32.54,-117.12],[32.9,-117.25],[33.2,-117.4]]]
+            },
+            {
+                name: "Los Angeles Dept. of Water and Power", parent: "City of Los Angeles", ownership: "Public Power",
+                city: "Los Angeles", state: "CA", lat: 34.058, lng: -118.249, regions: ["West"],
+                states: "City of Los Angeles", customers: 1.5, capacityGW: 8.0,
+                mix: { gas: 35, renew: 35, nuclear: 10, coal: 10, hydro: 10 },
+                notes: "Largest municipal utility in the U.S.; runs its own balancing area and draws power from as far as Utah, Arizona and the Hoover Dam.",
+                territory: [[[34.33,-118.6],[34.32,-118.25],[34.2,-118.2],[34.05,-118.2],[33.9,-118.25],[33.72,-118.28],[33.8,-118.4],[34.0,-118.5],[34.15,-118.6]]]
+            },
+            {
+                name: "Sacramento Municipal Utility District", parent: "SMUD", ownership: "Public Power",
+                city: "Sacramento", state: "CA", lat: 38.557, lng: -121.425, regions: ["West"],
+                states: "Sacramento County area", customers: 0.66, capacityGW: 1.4,
+                mix: { gas: 50, hydro: 35, renew: 15 },
+                notes: "Sixth-largest community-owned utility in the U.S., with a goal of zero carbon emissions by 2030.",
+                territory: [[[38.75,-121.55],[38.72,-121.15],[38.3,-121.1],[38.25,-121.5],[38.45,-121.6]]]
+            },
+            {
+                name: "PacifiCorp (Pacific Power / Rocky Mountain Power)", parent: "Berkshire Hathaway Energy", ownership: "Investor-Owned",
+                city: "Portland", state: "OR", lat: 45.525, lng: -122.672, regions: ["West"],
+                states: "OR, WA, CA, UT, WY, ID", customers: 2.1, capacityGW: 11.6,
+                mix: { coal: 40, gas: 22, renew: 28, hydro: 7, other: 3 },
+                notes: "Spans six western states in two separate service areas and is building a large transmission backbone (Gateway) to carry Wyoming wind westward.",
+                territory: [
+                    [[46.7,-120.8],[46.4,-118.2],[45.6,-118.2],[44.5,-119.0],[42.0,-120.4],[41.4,-121.0],[41.2,-122.7],[41.8,-124.2],[43.4,-124.3],[44.6,-124.0],[45.4,-123.2],[45.6,-122.6],[45.7,-121.2]],
+                    [[44.4,-112.4],[44.9,-108.5],[43.2,-106.0],[41.2,-107.0],[41.0,-109.5],[39.0,-109.2],[37.6,-109.5],[37.0,-111.0],[37.0,-113.9],[38.5,-113.9],[40.5,-113.5],[42.0,-112.9]]
+                ]
+            },
+            {
+                name: "Portland General Electric", parent: "Portland General Electric", ownership: "Investor-Owned",
+                city: "Portland", state: "OR", lat: 45.513, lng: -122.68, regions: ["West"],
+                states: "Portland & Willamette Valley, OR", customers: 0.93, capacityGW: 3.3,
+                mix: { gas: 50, hydro: 20, renew: 30 },
+                notes: "Serves nearly half of Oregon's population in a compact territory around Portland and Salem.",
+                territory: [[[45.65,-122.9],[45.55,-122.35],[45.1,-122.3],[44.85,-122.9],[45.2,-123.3]]]
+            },
+            {
+                name: "Bonneville Power Administration", parent: "U.S. Department of Energy", ownership: "Federal",
+                city: "Portland", state: "OR", lat: 45.535, lng: -122.661, regions: ["West"],
+                states: "WA, OR, ID, western MT (wholesale)", customers: null, customersNote: "Wholesale to ~140 utilities (~12M people)", capacityGW: 22.0,
+                mix: { hydro: 85, nuclear: 12, renew: 3 },
+                notes: "Markets power from 31 federal dams on the Columbia River system and runs about three-quarters of the Northwest's high-voltage grid.",
+                territory: [[[49.0,-124.7],[49.0,-114.0],[47.0,-113.5],[45.5,-113.0],[44.4,-111.2],[42.0,-111.0],[42.0,-120.0],[41.99,-124.2],[46.2,-124.0],[48.4,-124.7]]]
+            },
+            {
+                name: "Puget Sound Energy", parent: "Puget Energy", ownership: "Investor-Owned",
+                city: "Bellevue", state: "WA", lat: 47.616, lng: -122.193, regions: ["West"],
+                states: "Western Washington", customers: 1.2, capacityGW: 3.6,
+                mix: { gas: 45, hydro: 20, renew: 30, coal: 5 },
+                notes: "Washington's largest utility, serving the Puget Sound region outside Seattle City Light and Tacoma Power territory.",
+                territory: [[[48.95,-122.8],[48.9,-122.0],[48.0,-121.6],[47.3,-121.5],[46.7,-121.6],[46.6,-122.6],[47.0,-123.0],[47.5,-122.8],[48.4,-122.7]]]
+            },
+            {
+                name: "Idaho Power", parent: "IDACORP", ownership: "Investor-Owned",
+                city: "Boise", state: "ID", lat: 43.614, lng: -116.203, regions: ["West"],
+                states: "Southern Idaho & eastern Oregon", customers: 0.63, capacityGW: 3.6,
+                mix: { hydro: 50, gas: 30, coal: 10, renew: 10 },
+                notes: "Built around 17 hydroelectric dams on the Snake River, including the Hells Canyon complex.",
+                territory: [[[45.0,-117.0],[44.6,-115.0],[43.9,-113.5],[42.8,-112.6],[42.0,-113.8],[42.0,-117.0],[43.6,-117.8],[44.5,-117.6]]]
+            },
+            {
+                name: "Arizona Public Service", parent: "Pinnacle West Capital", ownership: "Investor-Owned",
+                city: "Phoenix", state: "AZ", lat: 33.452, lng: -112.074, regions: ["West"],
+                states: "Most of Arizona outside Tucson", customers: 1.4, capacityGW: 6.3,
+                mix: { nuclear: 25, gas: 35, coal: 20, renew: 20 },
+                notes: "Operator of Palo Verde, the largest power plant in the U.S. by net generation.",
+                territory: [[[36.8,-112.5],[36.0,-109.1],[34.5,-109.1],[33.2,-109.7],[32.9,-111.0],[33.1,-112.4],[32.5,-114.8],[33.6,-114.5],[34.8,-114.0],[35.5,-113.0]]]
+            },
+            {
+                name: "Salt River Project", parent: "Salt River Project", ownership: "Public Power",
+                city: "Tempe", state: "AZ", lat: 33.432, lng: -111.935, regions: ["West"],
+                states: "Phoenix metro area, AZ", customers: 1.1, capacityGW: 7.6,
+                mix: { gas: 45, coal: 25, nuclear: 15, renew: 15 },
+                notes: "Community-owned power and water provider for much of the Phoenix area, dating to 1903.",
+                territory: [[[33.75,-112.2],[33.75,-111.6],[33.4,-111.45],[33.15,-111.6],[33.2,-112.0],[33.4,-112.2]]]
+            },
+            {
+                name: "Tucson Electric Power", parent: "Fortis", ownership: "Investor-Owned",
+                city: "Tucson", state: "AZ", lat: 32.221, lng: -110.969, regions: ["West"],
+                states: "Tucson metro area, AZ", customers: 0.45, capacityGW: 3.4,
+                mix: { gas: 45, coal: 30, renew: 25 },
+                notes: "Plans to exit coal by 2032 while adding large wind and solar projects.",
+                territory: [[[32.6,-111.3],[32.6,-110.6],[31.8,-110.3],[31.9,-111.2]]]
+            },
+            {
+                name: "NV Energy", parent: "Berkshire Hathaway Energy", ownership: "Investor-Owned",
+                city: "Las Vegas", state: "NV", lat: 36.15, lng: -115.24, regions: ["West"],
+                states: "Nevada", customers: 1.4, capacityGW: 6.5,
+                mix: { gas: 65, renew: 30, coal: 5 },
+                notes: "Serves about 90% of Nevada's population, including Las Vegas and Reno.",
+                territory: [[[42.0,-120.0],[42.0,-114.05],[36.0,-114.05],[35.0,-114.6],[36.0,-115.9],[39.0,-120.0]]]
+            },
+            {
+                name: "Public Service Company of New Mexico", parent: "TXNM Energy", ownership: "Investor-Owned",
+                city: "Albuquerque", state: "NM", lat: 35.085, lng: -106.651, regions: ["West"],
+                states: "Central New Mexico", customers: 0.54, capacityGW: 2.0,
+                mix: { nuclear: 40, gas: 25, renew: 35 },
+                notes: "New Mexico's largest utility, serving Albuquerque, Santa Fe and surrounding communities.",
+                territory: [[[36.0,-106.4],[35.6,-105.5],[34.6,-105.8],[34.2,-106.8],[34.6,-107.4],[35.4,-107.2]]]
+            },
+            {
+                name: "El Paso Electric", parent: "El Paso Electric", ownership: "Investor-Owned",
+                city: "El Paso", state: "TX", lat: 31.759, lng: -106.487, regions: ["West"],
+                states: "West Texas & southern New Mexico", customers: 0.47, capacityGW: 2.3,
+                mix: { gas: 55, nuclear: 30, renew: 15 },
+                notes: "A Texas utility on the western grid rather than ERCOT; part-owner of Palo Verde.",
+                territory: [[[32.8,-107.2],[32.5,-106.0],[31.3,-105.6],[31.6,-106.6],[32.0,-107.0]]]
+            },
+            {
+                name: "Hawaiian Electric", parent: "Hawaiian Electric Industries", ownership: "Investor-Owned",
+                city: "Honolulu", state: "HI", lat: 21.307, lng: -157.858, regions: ["West"],
+                states: "Oahu, Maui County & Hawaii Island", customers: 0.47, capacityGW: 1.8,
+                mix: { oil: 65, renew: 35 },
+                notes: "Runs separate island grids with no interconnection; has a state mandate for 100% renewable power by 2045.",
+                territory: [
+                    [[21.7,-158.3],[21.6,-157.7],[21.25,-157.65],[21.27,-158.1]],
+                    [[21.0,-156.7],[20.9,-156.0],[20.6,-156.0],[20.6,-156.5]],
+                    [[20.27,-155.9],[19.7,-154.8],[18.9,-155.7],[19.6,-156.05]]
+                ]
+            },
+            {
+                name: "Chugach Electric Association", parent: "Chugach Electric", ownership: "Cooperative",
+                city: "Anchorage", state: "AK", lat: 61.163, lng: -149.88, regions: ["West"],
+                states: "Anchorage & Kenai area, AK", customers: 0.09, capacityGW: 0.95,
+                mix: { gas: 85, hydro: 10, renew: 5 },
+                notes: "Alaska's largest electric utility, running on Cook Inlet natural gas within the isolated Railbelt grid.",
+                territory: [[[61.6,-150.6],[61.5,-149.0],[60.9,-148.8],[60.8,-150.0]]]
+            },
+            {
+                name: "Tri-State Generation and Transmission", parent: "Tri-State (member-owned)", ownership: "Cooperative",
+                city: "Westminster", state: "CO", lat: 39.906, lng: -105.036, regions: ["West", "SPP"],
+                states: "Rural CO, NM, NE, WY (wholesale)", customers: null, customersNote: "Wholesale to 40+ member co-ops (~1.5M people)", capacityGW: 4.6,
+                mix: { coal: 45, gas: 10, renew: 40, hydro: 5 },
+                notes: "Wholesale supplier for rural electric cooperatives across four states, retiring coal units through the 2020s.",
+                territory: [[[43.5,-104.5],[42.0,-101.5],[40.0,-102.0],[37.0,-102.5],[35.0,-103.5],[33.0,-105.5],[34.0,-108.5],[37.0,-108.8],[39.5,-108.0],[41.0,-107.0]]]
+            },
+
+            // ---------------- Central & Texas ----------------
+            {
+                name: "Xcel Energy", parent: "Xcel Energy", ownership: "Investor-Owned",
+                city: "Minneapolis", state: "MN", lat: 44.977, lng: -93.271, regions: ["MISO", "SPP", "West"],
+                states: "MN, WI, ND, SD, MI, CO, TX, NM", customers: 3.9, capacityGW: 20.0,
+                mix: { renew: 35, coal: 22, gas: 25, nuclear: 15, other: 3 },
+                notes: "Operates in three separate regions (Upper Midwest, Colorado, and the Texas–New Mexico plains) and is one of the largest U.S. wind energy providers.",
+                territory: [
+                    [[48.9,-97.2],[48.0,-95.0],[46.8,-92.1],[46.6,-90.5],[45.3,-91.0],[44.2,-91.8],[43.6,-93.0],[43.5,-96.5],[44.4,-98.0],[45.6,-97.6],[46.9,-97.0]],
+                    [[40.8,-105.3],[40.5,-104.5],[39.5,-104.4],[38.2,-104.6],[37.4,-105.5],[38.0,-107.0],[39.6,-108.5],[40.4,-107.0],[40.9,-106.0]],
+                    [[36.5,-103.0],[36.5,-100.0],[34.3,-100.0],[33.0,-101.5],[32.2,-103.3],[32.0,-104.2],[33.6,-104.5],[35.2,-103.6]]
+                ]
+            },
+            {
+                name: "Evergy", parent: "Evergy", ownership: "Investor-Owned",
+                city: "Kansas City", state: "MO", lat: 39.10, lng: -94.581, regions: ["SPP"],
+                states: "Kansas & western Missouri", customers: 1.7, capacityGW: 15.8,
+                mix: { coal: 45, nuclear: 15, gas: 15, renew: 25 },
+                notes: "Formed by the 2018 merger of Westar and KCP&L; co-owns the Wolf Creek nuclear plant.",
+                territory: [[[40.0,-98.5],[40.0,-94.9],[39.6,-93.8],[38.3,-93.8],[37.0,-94.6],[37.0,-97.8],[38.0,-99.0],[39.4,-99.0]]]
+            },
+            {
+                name: "Oklahoma Gas & Electric", parent: "OGE Energy", ownership: "Investor-Owned",
+                city: "Oklahoma City", state: "OK", lat: 35.468, lng: -97.516, regions: ["SPP"],
+                states: "Oklahoma & western Arkansas", customers: 0.9, capacityGW: 7.1,
+                mix: { gas: 60, coal: 25, renew: 15 },
+                notes: "Oklahoma's largest electric utility, serving the Oklahoma City metro and Fort Smith, Arkansas.",
+                territory: [[[36.9,-99.5],[36.5,-96.0],[35.9,-94.4],[35.0,-94.3],[34.3,-96.0],[34.4,-98.5],[35.6,-99.6]]]
+            },
+            {
+                name: "Oncor Electric Delivery", parent: "Sempra (majority)", ownership: "Investor-Owned",
+                city: "Dallas", state: "TX", lat: 32.781, lng: -96.80, regions: ["ERCOT"],
+                states: "North, Central & West Texas", customers: 4.0, capacityGW: 0,
+                mix: null,
+                notes: "Largest wires-only utility in Texas: it owns the poles and lines, while customers buy power from competitive retailers.",
+                territory: [[[33.9,-98.8],[33.6,-95.2],[32.4,-94.8],[31.0,-96.3],[30.6,-97.6],[31.3,-100.3],[31.0,-103.4],[32.0,-103.1],[32.8,-101.2]]]
+            },
+            {
+                name: "CenterPoint Energy Houston Electric", parent: "CenterPoint Energy", ownership: "Investor-Owned",
+                city: "Houston", state: "TX", lat: 29.756, lng: -95.366, regions: ["ERCOT"],
+                states: "Greater Houston, TX", customers: 2.8, capacityGW: 0,
+                mix: null,
+                notes: "Delivers power across the Houston metro; electricity is sold by competitive retail providers.",
+                territory: [[[30.4,-95.8],[30.4,-94.9],[29.6,-94.6],[29.1,-95.1],[29.0,-95.8],[29.6,-96.1]]]
+            },
+            {
+                name: "CPS Energy", parent: "City of San Antonio", ownership: "Public Power",
+                city: "San Antonio", state: "TX", lat: 29.42, lng: -98.493, regions: ["ERCOT"],
+                states: "San Antonio area, TX", customers: 0.95, capacityGW: 7.5,
+                mix: { gas: 50, coal: 15, nuclear: 20, renew: 15 },
+                notes: "The nation's largest municipally owned combined gas and electric utility.",
+                territory: [[[29.8,-98.8],[29.7,-98.1],[29.2,-98.2],[29.2,-98.8]]]
+            },
+            {
+                name: "Austin Energy", parent: "City of Austin", ownership: "Public Power",
+                city: "Austin", state: "TX", lat: 30.264, lng: -97.747, regions: ["ERCOT"],
+                states: "Austin area, TX", customers: 0.55, capacityGW: 3.0,
+                mix: { renew: 50, nuclear: 25, gas: 15, coal: 10 },
+                notes: "City-owned utility with one of the highest shares of wind and solar among large U.S. utilities.",
+                territory: [[[30.5,-97.95],[30.5,-97.55],[30.1,-97.6],[30.1,-97.95]]]
+            },
+            {
+                name: "Nebraska Public Power District", parent: "State of Nebraska", ownership: "Public Power",
+                city: "Columbus", state: "NE", lat: 41.43, lng: -97.368, regions: ["SPP"],
+                states: "Most of Nebraska", customers: null, customersNote: "Retail ~90k + wholesale to 70+ towns", capacityGW: 3.0,
+                mix: { coal: 45, nuclear: 35, renew: 15, hydro: 5 },
+                notes: "Nebraska is the only state served entirely by public power; NPPD runs the Cooper nuclear station.",
+                territory: [[[43.0,-104.05],[43.0,-98.3],[42.5,-96.5],[41.0,-96.3],[40.0,-95.4],[40.0,-102.05],[41.0,-102.05],[41.0,-104.05]]]
+            },
+            {
+                name: "Omaha Public Power District", parent: "OPPD", ownership: "Public Power",
+                city: "Omaha", state: "NE", lat: 41.257, lng: -95.936, regions: ["SPP"],
+                states: "Omaha area, NE", customers: 0.4, capacityGW: 3.2,
+                mix: { coal: 45, gas: 20, renew: 35 },
+                notes: "Publicly owned utility for southeast Nebraska, targeting net-zero carbon by 2050.",
+                territory: [[[41.8,-96.6],[41.7,-95.9],[41.0,-95.85],[40.6,-96.0],[40.6,-96.6],[41.2,-96.8]]]
+            },
+            {
+                name: "Entergy", parent: "Entergy Corporation", ownership: "Investor-Owned",
+                city: "New Orleans", state: "LA", lat: 29.951, lng: -90.072, regions: ["MISO"],
+                states: "AR, LA, MS, southeast TX", customers: 3.0, capacityGW: 24.0,
+                mix: { gas: 58, nuclear: 30, coal: 7, renew: 5 },
+                notes: "Second-largest nuclear operator in the U.S.; serves the Gulf Coast's heavy petrochemical industry.",
+                territory: [
+                    [[36.4,-93.2],[36.3,-90.3],[34.9,-90.1],[33.1,-91.2],[33.0,-93.0],[34.4,-94.3],[35.5,-94.4]],
+                    [[33.0,-91.2],[33.0,-89.3],[31.3,-89.0],[30.3,-89.6],[29.2,-89.9],[29.5,-91.5],[29.7,-93.8],[30.4,-95.4],[31.0,-94.5],[32.0,-93.6],[32.5,-92.2]]
+                ]
+            },
+
+            // ---------------- Midwest ----------------
+            {
+                name: "Ameren", parent: "Ameren Corporation", ownership: "Investor-Owned",
+                city: "St. Louis", state: "MO", lat: 38.622, lng: -90.198, regions: ["MISO"],
+                states: "Eastern Missouri & central/southern Illinois", customers: 2.5, capacityGW: 10.2,
+                mix: { coal: 55, nuclear: 25, gas: 5, renew: 12, hydro: 3 },
+                notes: "Ameren Missouri runs the Callaway nuclear plant; Ameren Illinois is a delivery-only utility.",
+                territory: [
+                    [[40.5,-92.5],[40.4,-91.4],[38.9,-90.1],[37.0,-89.5],[36.5,-90.2],[37.5,-91.5],[38.0,-93.0],[39.0,-93.0]],
+                    [[41.5,-90.8],[41.0,-88.5],[40.0,-87.6],[38.5,-87.6],[37.0,-88.5],[37.0,-89.3],[38.0,-90.1],[39.5,-91.3],[40.5,-91.2]]
+                ]
+            },
+            {
+                name: "Exelon (ComEd, PECO, BGE, Pepco, Delmarva, ACE)", parent: "Exelon", ownership: "Investor-Owned",
+                city: "Chicago", state: "IL", lat: 41.881, lng: -87.632, regions: ["PJM"],
+                states: "IL, PA, MD, DC, DE, NJ", customers: 10.7, capacityGW: 0,
+                mix: null,
+                notes: "Largest U.S. utility by customer count; a delivery-only company since spinning off its power plants as Constellation in 2022.",
+                territory: [
+                    [[42.5,-90.6],[42.5,-87.8],[41.6,-87.5],[40.8,-87.5],[40.6,-88.5],[41.2,-89.8],[41.9,-90.2]],
+                    [[40.3,-76.0],[40.6,-75.2],[40.1,-74.7],[39.85,-75.4],[39.85,-75.9]],
+                    [[39.7,-77.2],[39.7,-75.8],[39.6,-75.0],[39.5,-74.3],[38.9,-74.9],[38.45,-75.05],[38.0,-75.6],[38.2,-76.4],[38.5,-77.0],[39.0,-77.5]]
+                ]
+            },
+            {
+                name: "NIPSCO", parent: "NiSource", ownership: "Investor-Owned",
+                city: "Merrillville", state: "IN", lat: 41.483, lng: -87.333, regions: ["MISO"],
+                states: "Northern Indiana", customers: 0.49, capacityGW: 3.5,
+                mix: { coal: 35, gas: 25, renew: 40 },
+                notes: "Serves northern Indiana's steel industry and is replacing coal with wind, solar and storage.",
+                territory: [[[41.76,-87.5],[41.76,-84.8],[41.0,-84.9],[40.9,-87.5]]]
+            },
+            {
+                name: "DTE Electric", parent: "DTE Energy", ownership: "Investor-Owned",
+                city: "Detroit", state: "MI", lat: 42.332, lng: -83.053, regions: ["MISO"],
+                states: "Southeast Michigan", customers: 2.3, capacityGW: 11.0,
+                mix: { coal: 40, nuclear: 20, gas: 25, renew: 15 },
+                notes: "Michigan's largest electric utility; operates the Fermi 2 nuclear plant.",
+                territory: [[[44.0,-83.4],[43.6,-82.5],[42.9,-82.4],[42.3,-83.0],[41.7,-83.5],[42.0,-84.4],[42.5,-84.2],[43.2,-83.7]]]
+            },
+            {
+                name: "Consumers Energy", parent: "CMS Energy", ownership: "Investor-Owned",
+                city: "Jackson", state: "MI", lat: 42.246, lng: -84.401, regions: ["MISO"],
+                states: "Michigan's Lower Peninsula", customers: 1.9, capacityGW: 9.0,
+                mix: { gas: 45, coal: 25, renew: 20, hydro: 5, other: 5 },
+                notes: "Serves 68 of Michigan's 83 counties and plans to end coal use by 2025.",
+                territory: [[[45.8,-84.8],[45.0,-83.4],[44.0,-83.9],[43.2,-83.7],[42.5,-83.9],[42.0,-84.1],[41.75,-84.8],[41.76,-86.6],[42.6,-86.3],[43.7,-86.5],[44.8,-86.0]]]
+            },
+            {
+                name: "WEC Energy Group (We Energies / WPS)", parent: "WEC Energy Group", ownership: "Investor-Owned",
+                city: "Milwaukee", state: "WI", lat: 43.039, lng: -87.912, regions: ["MISO"],
+                states: "Eastern Wisconsin & Michigan's U.P.", customers: 1.7, capacityGW: 9.5,
+                mix: { gas: 45, coal: 35, renew: 15, other: 5 },
+                notes: "Wisconsin's largest utility holding company, serving Milwaukee, Green Bay and the Fox Valley.",
+                territory: [[[46.0,-89.0],[45.8,-87.6],[45.0,-87.2],[43.8,-87.7],[42.5,-87.8],[42.5,-88.8],[43.5,-89.2],[44.5,-90.0],[45.5,-90.0]]]
+            },
+            {
+                name: "Alliant Energy", parent: "Alliant Energy", ownership: "Investor-Owned",
+                city: "Madison", state: "WI", lat: 43.073, lng: -89.401, regions: ["MISO"],
+                states: "Iowa & southern Wisconsin", customers: 1.0, capacityGW: 7.5,
+                mix: { gas: 40, coal: 25, renew: 35 },
+                notes: "Serves hundreds of small communities across Iowa and southern Wisconsin.",
+                territory: [[[43.5,-96.5],[43.5,-91.2],[43.6,-89.3],[43.0,-89.0],[42.5,-89.0],[42.5,-90.6],[41.6,-91.0],[40.6,-91.5],[40.6,-95.0],[42.0,-96.0]]]
+            },
+            {
+                name: "MidAmerican Energy", parent: "Berkshire Hathaway Energy", ownership: "Investor-Owned",
+                city: "Des Moines", state: "IA", lat: 41.586, lng: -93.625, regions: ["MISO"],
+                states: "Iowa & nearby IL, SD, NE", customers: 0.83, capacityGW: 12.6,
+                mix: { renew: 60, coal: 22, gas: 15, nuclear: 3 },
+                notes: "Among the largest owners of wind generation of any rate-regulated U.S. utility.",
+                territory: [[[43.0,-96.6],[42.6,-92.3],[41.6,-90.2],[41.2,-91.0],[41.3,-93.0],[41.0,-95.9],[42.2,-96.4]]]
+            },
+
+            // ---------------- Northeast & Mid-Atlantic ----------------
+            {
+                name: "American Electric Power (AEP)", parent: "American Electric Power", ownership: "Investor-Owned",
+                city: "Columbus", state: "OH", lat: 39.962, lng: -83.003, regions: ["PJM", "SPP", "ERCOT"],
+                states: "OH, WV, VA, KY, TN, IN, MI, OK, TX, LA, AR", customers: 5.6, capacityGW: 30.0,
+                mix: { coal: 40, gas: 27, nuclear: 9, renew: 20, hydro: 4 },
+                notes: "Operates the largest electricity transmission system in the U.S., about 40,000 miles of lines across 11 states.",
+                territory: [
+                    [[41.0,-84.8],[41.2,-81.5],[40.6,-80.6],[39.6,-80.4],[38.5,-79.5],[37.4,-79.6],[36.6,-80.0],[36.6,-82.0],[37.3,-82.8],[38.3,-83.6],[38.7,-84.6],[39.8,-84.9]],
+                    [[42.3,-86.5],[42.0,-85.3],[41.2,-84.8],[40.1,-85.0],[40.2,-86.2],[41.3,-87.0]],
+                    [[36.9,-96.5],[36.3,-94.6],[35.4,-93.8],[33.5,-93.2],[32.0,-93.6],[31.4,-94.1],[32.5,-95.5],[33.8,-97.5],[34.6,-98.8],[36.0,-99.0]],
+                    [[29.8,-97.9],[28.5,-96.3],[27.0,-97.3],[26.0,-97.2],[26.4,-98.9],[28.0,-100.0],[29.5,-100.5],[30.5,-102.0],[31.5,-102.5],[31.2,-100.5],[30.4,-98.8]]
+                ]
+            },
+            {
+                name: "FirstEnergy", parent: "FirstEnergy", ownership: "Investor-Owned",
+                city: "Akron", state: "OH", lat: 41.081, lng: -81.519, regions: ["PJM"],
+                states: "OH, PA, NJ, WV, MD, NY", customers: 6.2, capacityGW: 3.5,
+                mix: { coal: 90, hydro: 5, renew: 5 },
+                notes: "Ten distribution utilities across the Mid-Atlantic and Ohio; its remaining power plants are in West Virginia.",
+                territory: [
+                    [[41.7,-83.9],[41.6,-81.3],[41.9,-80.6],[41.0,-80.6],[40.6,-81.8],[40.8,-83.6]],
+                    [[42.0,-80.5],[42.0,-76.5],[41.4,-75.6],[40.4,-75.6],[39.75,-76.9],[39.75,-79.9],[40.6,-80.5]],
+                    [[41.3,-74.7],[41.0,-74.2],[40.4,-73.98],[39.8,-74.1],[39.9,-74.5],[40.6,-75.1]],
+                    [[39.7,-80.5],[39.7,-77.5],[39.2,-77.6],[38.3,-80.0],[38.6,-81.0]]
+                ]
+            },
+            {
+                name: "PPL Corporation (PPL Electric, LG&E/KU, RI Energy)", parent: "PPL Corporation", ownership: "Investor-Owned",
+                city: "Allentown", state: "PA", lat: 40.602, lng: -75.471, regions: ["PJM", "Southeast", "ISO-NE"],
+                states: "Eastern PA, Kentucky, Rhode Island", customers: 3.6, capacityGW: 7.5,
+                mix: { coal: 70, gas: 27, renew: 3 },
+                notes: "Delivery-only in Pennsylvania and Rhode Island; owns and runs power plants through LG&E and KU in Kentucky.",
+                territory: [
+                    [[41.9,-77.3],[41.6,-75.3],[41.0,-75.1],[40.5,-75.3],[40.0,-76.2],[40.4,-77.3],[41.2,-77.6]],
+                    [[38.8,-85.2],[38.4,-83.3],[37.0,-83.1],[36.6,-84.5],[37.0,-86.0],[38.0,-86.0]],
+                    [[42.0,-71.8],[42.0,-71.38],[41.5,-71.1],[41.3,-71.85]]
+                ]
+            },
+            {
+                name: "PSE&G", parent: "PSEG", ownership: "Investor-Owned",
+                city: "Newark", state: "NJ", lat: 40.736, lng: -74.172, regions: ["PJM"],
+                states: "Northern & central New Jersey", customers: 2.4, capacityGW: 3.8,
+                mix: { nuclear: 100 },
+                notes: "New Jersey's largest utility; parent PSEG also owns shares in three nuclear plants that sell into the PJM market.",
+                territory: [[[41.1,-74.3],[41.0,-73.9],[40.6,-74.0],[40.25,-74.3],[39.9,-74.9],[40.3,-74.9],[40.7,-74.6]]]
+            },
+            {
+                name: "Consolidated Edison", parent: "Con Edison Inc.", ownership: "Investor-Owned",
+                city: "New York", state: "NY", lat: 40.733, lng: -73.988, regions: ["NYISO"],
+                states: "New York City & Westchester", customers: 3.7, capacityGW: 0,
+                mix: null,
+                notes: "Runs one of the world's largest underground electric networks, serving 10 million people.",
+                territory: [[[41.3,-73.9],[41.1,-73.5],[40.75,-73.7],[40.55,-73.75],[40.5,-74.25],[40.65,-74.05],[40.9,-73.92]]]
+            },
+            {
+                name: "Long Island Power Authority (PSEG Long Island)", parent: "State of New York", ownership: "Public Power",
+                city: "Uniondale", state: "NY", lat: 40.70, lng: -73.59, regions: ["NYISO"],
+                states: "Long Island & the Rockaways, NY", customers: 1.2, capacityGW: 0,
+                mix: null,
+                notes: "State-owned utility whose grid is operated under contract by PSEG Long Island; power comes from contracted plants.",
+                territory: [[[40.9,-73.75],[40.95,-73.0],[41.15,-72.3],[41.07,-71.85],[40.85,-72.4],[40.6,-73.2],[40.58,-73.75]]]
+            },
+            {
+                name: "New York Power Authority", parent: "State of New York", ownership: "Public Power",
+                city: "White Plains", state: "NY", lat: 41.034, lng: -73.763, regions: ["NYISO"],
+                states: "New York State (wholesale)", customers: null, customersNote: "Wholesale to public agencies, businesses & munis", capacityGW: 6.1,
+                mix: { hydro: 80, gas: 20 },
+                notes: "Largest state public power organization in the U.S., anchored by the Niagara and St. Lawrence hydro projects.",
+                territory: [[[45.0,-74.7],[45.0,-73.3],[42.7,-73.3],[41.0,-73.6],[40.5,-74.2],[41.4,-74.7],[42.0,-75.4],[42.0,-79.8],[42.5,-79.1],[43.3,-79.0],[43.6,-76.2],[44.2,-76.3]]]
+            },
+            {
+                name: "National Grid (U.S.)", parent: "National Grid plc", ownership: "Investor-Owned",
+                city: "Waltham", state: "MA", lat: 42.376, lng: -71.236, regions: ["NYISO", "ISO-NE"],
+                states: "Upstate New York & Massachusetts", customers: 3.4, capacityGW: 0,
+                mix: null,
+                notes: "Delivers electricity across upstate New York (Niagara Mohawk) and much of Massachusetts.",
+                territory: [
+                    [[45.0,-75.5],[44.9,-73.4],[43.2,-73.3],[42.1,-73.5],[42.3,-74.8],[42.8,-76.0],[42.6,-78.5],[42.0,-79.6],[42.8,-79.2],[43.3,-79.0],[43.6,-76.3]],
+                    [[42.8,-72.4],[42.7,-70.9],[42.4,-71.0],[42.0,-70.8],[41.7,-71.2],[42.0,-71.4],[42.0,-72.6]]
+                ]
+            },
+            {
+                name: "Eversource Energy", parent: "Eversource Energy", ownership: "Investor-Owned",
+                city: "Boston", state: "MA", lat: 42.351, lng: -71.06, regions: ["ISO-NE"],
+                states: "Connecticut, Massachusetts, New Hampshire", customers: 3.3, capacityGW: 0,
+                mix: null,
+                notes: "New England's largest energy delivery company, co-headquartered in Boston and Hartford.",
+                territory: [
+                    [[42.05,-73.5],[42.05,-71.8],[41.3,-71.9],[41.0,-73.6]],
+                    [[42.7,-73.3],[42.7,-71.2],[42.6,-70.7],[42.0,-70.6],[41.6,-70.0],[41.5,-70.6],[41.8,-71.2],[42.0,-72.5]],
+                    [[45.3,-71.1],[44.0,-71.0],[43.0,-70.8],[42.7,-71.5],[42.8,-72.5],[44.0,-72.1],[45.0,-71.5]]
+                ]
+            },
+
+            // ---------------- Southeast ----------------
+            {
+                name: "Duke Energy", parent: "Duke Energy", ownership: "Investor-Owned",
+                city: "Charlotte", state: "NC", lat: 35.227, lng: -80.843, regions: ["Southeast", "PJM", "MISO"],
+                states: "NC, SC, FL, IN, OH, KY", customers: 8.4, capacityGW: 55.0,
+                mix: { gas: 40, nuclear: 33, coal: 17, renew: 7, hydro: 3 },
+                notes: "One of the largest U.S. electric utilities and the largest regulated nuclear operator in the country.",
+                territory: [
+                    [[36.55,-83.8],[36.55,-77.0],[35.4,-75.6],[34.3,-77.7],[33.8,-78.6],[34.2,-79.8],[33.6,-80.5],[34.7,-82.8],[35.2,-84.3]],
+                    [[30.7,-84.9],[30.6,-83.0],[29.2,-81.0],[28.3,-81.0],[27.9,-82.0],[27.7,-82.8],[29.0,-82.9],[29.8,-84.0],[30.0,-85.3]],
+                    [[41.5,-87.4],[41.2,-85.6],[40.2,-84.8],[39.5,-84.0],[38.7,-84.0],[38.7,-85.5],[38.0,-87.9],[39.5,-87.6]]
+                ]
+            },
+            {
+                name: "Dominion Energy Virginia", parent: "Dominion Energy", ownership: "Investor-Owned",
+                city: "Richmond", state: "VA", lat: 37.541, lng: -77.434, regions: ["PJM"],
+                states: "Virginia & northeastern North Carolina", customers: 2.8, capacityGW: 21.0,
+                mix: { gas: 45, nuclear: 35, coal: 7, renew: 13 },
+                notes: "Powers 'Data Center Alley' in Northern Virginia and is building the largest U.S. offshore wind project.",
+                territory: [[[39.3,-77.9],[38.8,-77.0],[37.9,-76.2],[36.9,-75.9],[36.55,-76.0],[36.25,-76.3],[36.0,-77.5],[36.55,-79.0],[37.4,-79.4],[38.5,-78.8]]]
+            },
+            {
+                name: "Dominion Energy South Carolina", parent: "Dominion Energy", ownership: "Investor-Owned",
+                city: "Cayce", state: "SC", lat: 33.966, lng: -81.07, regions: ["Southeast"],
+                states: "Central & southern South Carolina", customers: 0.8, capacityGW: 5.8,
+                mix: { gas: 40, nuclear: 25, coal: 25, renew: 10 },
+                notes: "Formerly SCE&G; serves Columbia, Charleston and much of the South Carolina midlands.",
+                territory: [[[34.4,-81.6],[34.2,-80.3],[33.3,-79.7],[32.6,-79.9],[32.1,-80.9],[33.2,-81.6],[33.8,-82.0]]]
+            },
+            {
+                name: "Santee Cooper", parent: "State of South Carolina", ownership: "Public Power",
+                city: "Moncks Corner", state: "SC", lat: 33.196, lng: -80.013, regions: ["Southeast"],
+                states: "Coastal South Carolina (plus wholesale statewide)", customers: 0.2, capacityGW: 5.2,
+                mix: { coal: 45, gas: 30, nuclear: 15, renew: 5, hydro: 5 },
+                notes: "State-owned utility that also supplies the power for South Carolina's 20 electric cooperatives.",
+                territory: [[[34.4,-79.0],[33.6,-78.6],[32.9,-79.6],[33.3,-80.4],[34.0,-80.2]]]
+            },
+            {
+                name: "Southern Company (Georgia, Alabama & Mississippi Power)", parent: "Southern Company", ownership: "Investor-Owned",
+                city: "Atlanta", state: "GA", lat: 33.763, lng: -84.389, regions: ["Southeast"],
+                states: "Georgia, Alabama, southeast Mississippi", customers: 4.5, capacityGW: 44.0,
+                mix: { gas: 45, nuclear: 20, coal: 20, renew: 12, hydro: 3 },
+                notes: "Owner of Plant Vogtle, home of the first new U.S. nuclear reactors built in decades (Units 3 & 4).",
+                territory: [
+                    [[35.0,-85.6],[34.9,-83.1],[33.4,-81.9],[32.0,-81.0],[30.7,-81.6],[30.6,-84.9],[31.9,-85.1],[33.0,-85.2]],
+                    [[34.4,-88.2],[34.3,-85.5],[32.9,-85.2],[31.0,-85.0],[31.0,-87.6],[30.4,-88.4],[31.5,-88.5],[33.0,-88.3]],
+                    [[32.6,-89.0],[32.4,-88.4],[30.4,-88.4],[30.3,-89.4],[31.4,-89.8]]
+                ]
+            },
+            {
+                name: "Florida Power & Light", parent: "NextEra Energy", ownership: "Investor-Owned",
+                city: "Juno Beach", state: "FL", lat: 26.88, lng: -80.057, regions: ["Southeast"],
+                states: "East & southwest Florida, Panhandle", customers: 6.0, capacityGW: 35.0,
+                mix: { gas: 70, nuclear: 17, renew: 13 },
+                notes: "Largest electric utility in the U.S. by retail sales, serving about 12 million people.",
+                territory: [
+                    [[29.9,-81.3],[28.5,-80.5],[26.9,-80.0],[25.4,-80.25],[25.15,-80.9],[26.1,-81.8],[27.0,-82.3],[27.5,-81.6],[28.3,-81.3],[29.4,-81.8]],
+                    [[31.0,-87.6],[31.0,-85.3],[30.0,-85.4],[30.2,-87.5]]
+                ]
+            },
+            {
+                name: "Tampa Electric", parent: "Emera", ownership: "Investor-Owned",
+                city: "Tampa", state: "FL", lat: 27.948, lng: -82.457, regions: ["Southeast"],
+                states: "Tampa Bay area, FL", customers: 0.85, capacityGW: 5.6,
+                mix: { gas: 80, renew: 20 },
+                notes: "Has one of the highest per-customer solar capacities among Florida utilities.",
+                territory: [[[28.3,-82.6],[28.2,-81.9],[27.7,-81.8],[27.6,-82.5]]]
+            },
+            {
+                name: "Tennessee Valley Authority", parent: "U.S. Federal Government", ownership: "Federal",
+                city: "Knoxville", state: "TN", lat: 35.962, lng: -83.92, regions: ["Southeast"],
+                states: "TN and parts of AL, MS, KY, GA, NC, VA", customers: null, customersNote: "Wholesale to 153 local utilities (~10M people)", capacityGW: 35.0,
+                mix: { nuclear: 42, gas: 27, coal: 15, hydro: 9, renew: 7 },
+                notes: "The nation's largest public power provider, created in 1933; runs 29 hydro dams and three nuclear plants.",
+                territory: [[[37.2,-88.5],[36.8,-86.0],[36.7,-83.4],[36.6,-81.7],[35.6,-82.6],[34.9,-84.5],[34.3,-85.5],[34.2,-87.5],[33.4,-88.8],[34.0,-89.6],[35.0,-90.1],[36.5,-89.5]]]
+            }
+        ];
+
+        // Assign ids & colors
+        UTILITIES.forEach((u, i) => {
+            u.id = i + 1;
+            u.color = PALETTE[i % PALETTE.length];
+        });
+
+        // ==========================================
+        // 3. STATE & MAP SETUP
+        // ==========================================
+        const DEFAULT_CENTER = [39.5, -98.35];
+        const DEFAULT_ZOOM = 4;
+
+        let selectedOwnership = "All Types";
+        let selectedRegion = null;
+        let searchQuery = "";
+        let activeUtilityId = null;
+        let showAllAreas = false;
+        let pendingPopup = null;
+
+        const osmStandard = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+            maxZoom: 19
+        });
+        const esriWorldStreet = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, DeLorme, NAVTEQ, USGS, Intermap, iPC, NRCAN, Esri Japan, METI, Esri China (Hong Kong), Esri (Thailand), TomTom',
+            maxZoom: 19
+        });
+        const esriLightGray = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+            maxZoom: 16
+        });
+
+        const map = L.map('map', {
+            center: DEFAULT_CENTER,
+            zoom: DEFAULT_ZOOM,
+            minZoom: 3,
+            maxZoom: 18,
+            layers: [osmStandard]
+        });
+
+        L.control.layers({
+            "OpenStreetMap Standard": osmStandard,
+            "Esri World Street Map": esriWorldStreet,
+            "Esri Light Gray Canvas": esriLightGray
+        }, null, { position: 'bottomright' }).addTo(map);
+
+        const allAreasLayer = L.layerGroup().addTo(map);   // faint outlines for every utility
+        const activeAreaLayer = L.layerGroup().addTo(map); // highlighted selected service area
+        const markersLayer = L.layerGroup().addTo(map);
+        const markerMap = new Map();
+
+        // ==========================================
+        // 4. DOM REFERENCES
+        // ==========================================
+        const sidebarEl = document.getElementById('sidebar');
+        const mobileBackdropEl = document.getElementById('mobile-backdrop');
+        const mobileToggleBtn = document.getElementById('mobile-toggle-btn');
+        const closeSidebarBtn = document.getElementById('close-sidebar-btn');
+        const mobileCountBadgeEl = document.getElementById('mobile-count-badge');
+        const countLabelEl = document.getElementById('utility-count-label');
+        const resetFiltersBtn = document.getElementById('reset-filters-btn');
+        const searchInputEl = document.getElementById('search-input');
+        const clearSearchBtn = document.getElementById('clear-search-btn');
+        const ownershipPillsEl = document.getElementById('ownership-pills');
+        const regionPillsEl = document.getElementById('region-pills');
+        const listEl = document.getElementById('utility-list');
+        const resetViewBtn = document.getElementById('reset-view-btn');
+        const showAllToggle = document.getElementById('show-all-toggle');
+
+        // ==========================================
+        // 5. HELPER FUNCTIONS
+        // ==========================================
+        const BOLT_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></svg>';
+
+        // Approximate area of the drawn outline(s) in square miles (spherical excess formula)
+        function outlineAreaSqMi(territory) {
+            const R = 3958.8; // Earth radius in miles
+            const toRad = d => d * Math.PI / 180;
+            return territory.reduce((total, ring) => {
+                let sum = 0;
+                for (let i = 0; i < ring.length; i++) {
+                    const [lat1, lng1] = ring[i];
+                    const [lat2, lng2] = ring[(i + 1) % ring.length];
+                    sum += toRad(lng2 - lng1) * (2 + Math.sin(toRad(lat1)) + Math.sin(toRad(lat2)));
+                }
+                return total + Math.abs(sum * R * R / 2);
+            }, 0);
+        }
+        UTILITIES.forEach(u => { u.areaSqMi = outlineAreaSqMi(u.territory); });
+
+        function formatArea(sqmi) {
+            if (sqmi >= 10000) return `~${Math.round(sqmi / 1000).toLocaleString('en-US')}k sq mi`;
+            return `~${(Math.round(sqmi / 100) * 100).toLocaleString('en-US')} sq mi`;
+        }
+
+        function formatCustomers(u) {
+            if (u.customers == null) return u.customersNote || "Wholesale";
+            return u.customers >= 1 ? `${u.customers.toFixed(1)}M` : `${Math.round(u.customers * 1000)}k`;
+        }
+
+        function mixBarHTML(mix, heightClass = "h-2.5") {
+            if (!mix) {
+                return `<div class="${heightClass} w-full rounded-full bg-[repeating-linear-gradient(45deg,#e2e8f0,#e2e8f0_4px,#f8fafc_4px,#f8fafc_8px)] border border-slate-200"></div>`;
+            }
+            const segs = Object.entries(mix)
+                .filter(([, pct]) => pct > 0)
+                .map(([src, pct]) => `<div style="width:${pct}%;background:${MIX_SOURCES[src].color}" title="${MIX_SOURCES[src].label} ${pct}%"></div>`)
+                .join('');
+            return `<div class="${heightClass} w-full rounded-full overflow-hidden flex">${segs}</div>`;
+        }
+
+        function mixListHTML(mix) {
+            if (!mix) return `<p class="text-[11px] text-slate-500 leading-relaxed">Delivery-only utility: owns the wires but no power plants. Electricity is bought from generators or competitive retailers.</p>`;
+            return `<div class="grid grid-cols-2 gap-x-3 gap-y-1 mt-2">${
+                Object.entries(mix).filter(([, pct]) => pct > 0).sort((a, b) => b[1] - a[1]).map(([src, pct]) => `
+                    <div class="flex items-center justify-between text-[11px]">
+                        <span class="flex items-center gap-1.5 text-slate-600"><span class="w-2 h-2 rounded-sm" style="background:${MIX_SOURCES[src].color}"></span>${MIX_SOURCES[src].label}</span>
+                        <span class="font-semibold text-slate-800 tabular-nums">${pct}%</span>
+                    </div>`).join('')
+            }</div>`;
+        }
+
+        function createPopupHTML(u) {
+            const ownClass = OWNERSHIP_STYLES[u.ownership] || "bg-slate-100 text-slate-700 border-slate-200";
+            const regionBadges = u.regions.map(r => `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-700 border border-slate-200">${r}</span>`).join('');
+            return `
+                <div class="bg-white">
+                    <div class="h-1.5 w-full" style="background-color: ${u.color};"></div>
+                    <div class="p-4">
+                        <div class="flex flex-wrap items-center gap-1.5 mb-2.5 pr-5">
+                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold border ${ownClass}">${u.ownership}</span>
+                            ${regionBadges}
+                        </div>
+                        <h3 class="text-sm font-bold text-slate-900 leading-snug">${u.name}</h3>
+                        <div class="text-[11px] text-slate-500 font-medium mt-0.5">${u.parent}</div>
+                        <div class="flex items-center gap-1.5 text-xs text-slate-500 font-medium mt-1.5 mb-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+                            <span>HQ: ${u.city}, ${u.state}</span>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5 text-center">
+                            <div>
+                                <div class="text-[10px] text-slate-500">Customers</div>
+                                <div class="text-xs font-bold text-slate-900 leading-tight mt-0.5">${u.customers == null ? 'Wholesale' : formatCustomers(u)}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-500">Capacity</div>
+                                <div class="text-xs font-bold text-slate-900 leading-tight mt-0.5">${u.capacityGW ? `${u.capacityGW} GW` : 'Wires only'}</div>
+                            </div>
+                            <div>
+                                <div class="text-[10px] text-slate-500">Mapped area</div>
+                                <div class="text-xs font-bold text-slate-900 leading-tight mt-0.5">${formatArea(u.areaSqMi).replace(' sq mi', '')}<span class="text-[10px] font-medium text-slate-500"> mi²</span></div>
+                            </div>
+                        </div>
+                        ${u.customers == null ? `<div class="text-[10px] text-slate-500 mt-1.5">${u.customersNote}</div>` : ''}
+
+                        <div class="mt-3 pt-2.5 border-t border-slate-100">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Service Area</div>
+                            <p class="text-xs text-slate-800 font-medium">${u.states}</p>
+                        </div>
+
+                        <div class="mt-2.5 pt-2.5 border-t border-slate-100">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Owned Generation Mix (approx.)</div>
+                            ${mixBarHTML(u.mix)}
+                            ${mixListHTML(u.mix)}
+                        </div>
+
+                        <div class="mt-2.5 pt-2.5 border-t border-slate-100">
+                            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">About</div>
+                            <p class="text-[11px] text-slate-600 leading-relaxed">${u.notes}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function createMarkerIcon(u, isActive = false) {
+            return L.divIcon({
+                className: 'utility-marker-wrapper',
+                html: `<div class="utility-marker-dot ${isActive ? 'active' : ''}" style="background-color: ${u.color};">${BOLT_SVG}</div>`,
+                iconSize: [24, 24],
+                iconAnchor: [12, 12],
+                popupAnchor: [0, -10]
+            });
+        }
+
+        function getFilteredUtilities() {
+            const q = searchQuery.trim().toLowerCase();
+            return UTILITIES.filter(u => {
+                if (selectedOwnership !== "All Types" && u.ownership !== selectedOwnership) return false;
+                if (selectedRegion && !u.regions.includes(selectedRegion)) return false;
+                if (!q) return true;
+                return [u.name, u.parent, u.city, u.state, u.states, u.ownership, u.regions.join(' '), u.notes]
+                    .some(f => f.toLowerCase().includes(q));
+            });
+        }
+
+        function setMobileDrawer(open) {
+            sidebarEl.classList.toggle('-translate-x-full', !open);
+            mobileBackdropEl.classList.toggle('hidden', !open);
+        }
+
+        // ==========================================
+        // 6. SERVICE AREA DRAWING
+        // ==========================================
+        function drawAllAreas() {
+            allAreasLayer.clearLayers();
+            if (!showAllAreas) return;
+            getFilteredUtilities().forEach(u => {
+                L.polygon(u.territory, {
+                    color: u.color,
+                    weight: 1.2,
+                    opacity: 0.7,
+                    fillColor: u.color,
+                    fillOpacity: 0.08,
+                    interactive: false
+                }).addTo(allAreasLayer);
+            });
+        }
+
+        function drawActiveArea(u) {
+            activeAreaLayer.clearLayers();
+            if (!u) return null;
+            // Soft glow underneath, then the main dashed "bubble" outline
+            L.polygon(u.territory, {
+                color: u.color, weight: 9, opacity: 0.18, fill: false, interactive: false
+            }).addTo(activeAreaLayer);
+            const poly = L.polygon(u.territory, {
+                color: u.color,
+                weight: 2.5,
+                opacity: 0.95,
+                dashArray: '8 6',
+                fillColor: u.color,
+                fillOpacity: 0.22,
+                className: 'territory-active',
+                interactive: false
+            }).addTo(activeAreaLayer);
+            return poly;
+        }
+
+        // ==========================================
+        // 7. RENDER FUNCTIONS
+        // ==========================================
+        function renderOwnershipPills() {
+            ownershipPillsEl.innerHTML = OWNERSHIP_TYPES.map(type => {
+                const isSelected = selectedOwnership === type;
+                return `
+                    <button data-ownership="${type}" class="ownership-pill px-2.5 py-1 rounded-lg text-[11px] font-semibold border transition-all cursor-pointer ${
+                        isSelected ? 'bg-slate-900 text-sky-400 border-slate-900 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100 hover:text-slate-900'
+                    }">${type}</button>
+                `;
+            }).join('');
+            ownershipPillsEl.querySelectorAll('.ownership-pill').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedOwnership = btn.getAttribute('data-ownership');
+                    updateAll();
+                });
+            });
+        }
+
+        function renderRegionPills() {
+            regionPillsEl.innerHTML = REGIONS.map(region => {
+                const isSelected = selectedRegion === region;
+                const count = UTILITIES.filter(u => u.regions.includes(region)).length;
+                return `
+                    <button data-region="${region}" class="region-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border transition-all cursor-pointer ${
+                        isSelected ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white text-slate-700 border-slate-200 hover:border-slate-300 hover:bg-slate-100'
+                    }">
+                        <span>${region}</span>
+                        <span class="text-[10px] font-semibold ${isSelected ? 'text-sky-400' : 'text-slate-400'}">${count}</span>
+                    </button>
+                `;
+            }).join('');
+            regionPillsEl.querySelectorAll('.region-pill').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const region = btn.getAttribute('data-region');
+                    selectedRegion = selectedRegion === region ? null : region;
+                    updateAll();
+                });
+            });
+        }
+
+        function renderUtilitiesAndMarkers() {
+            const filtered = getFilteredUtilities();
+
+            countLabelEl.textContent = `${filtered.length} of ${UTILITIES.length} Utilities`;
+            mobileCountBadgeEl.textContent = filtered.length;
+
+            // Markers
+            markersLayer.clearLayers();
+            markerMap.clear();
+            filtered.forEach(u => {
+                const marker = L.marker([u.lat, u.lng], {
+                    icon: createMarkerIcon(u, u.id === activeUtilityId),
+                    zIndexOffset: u.id === activeUtilityId ? 1000 : 0,
+                    title: u.name
+                });
+                marker.bindPopup(createPopupHTML(u), { maxWidth: 330, autoPanPadding: [30, 30] });
+                marker.on('click', () => selectUtility(u.id));
+                marker.addTo(markersLayer);
+                markerMap.set(u.id, marker);
+            });
+
+            drawAllAreas();
+
+            // Sidebar list
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="flex flex-col items-center justify-center py-12 px-4 text-center">
+                        <div class="w-12 h-12 rounded-full bg-slate-200/80 text-slate-400 flex items-center justify-center mb-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        </div>
+                        <p class="text-sm font-bold text-slate-700">No matching utilities</p>
+                        <p class="text-xs text-slate-500 mt-1">Try broadening your search or clicking "Reset Filters".</p>
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(u => {
+                const ownClass = OWNERSHIP_STYLES[u.ownership] || "bg-slate-100 text-slate-700 border-slate-200";
+                const isActive = u.id === activeUtilityId;
+                return `
+                    <div data-id="${u.id}" class="utility-card group relative overflow-hidden rounded-xl border transition-all cursor-pointer pl-3.5 pr-3.5 py-3 ${
+                        isActive ? 'bg-sky-50/70 border-sky-500 shadow-sm' : 'bg-white border-slate-200/90 hover:border-slate-300 hover:shadow-sm'
+                    }">
+                        <div class="absolute inset-y-0 left-0 w-1.5" style="background-color: ${u.color};"></div>
+                        <div class="flex items-start justify-between gap-2 mb-1 pl-1">
+                            <h3 class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${u.name}</h3>
+                            <span class="shrink-0 inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold border ${ownClass}">${u.ownership}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 text-[11px] text-slate-500 font-medium mb-2 pl-1">
+                            <span class="text-slate-700 font-semibold">${u.city}, ${u.state}</span>
+                            <span class="text-slate-300">&bull;</span>
+                            <span class="truncate">${u.regions.join(' / ')}</span>
+                        </div>
+                        <div class="pl-1">
+                            ${mixBarHTML(u.mix, 'h-1.5')}
+                            <div class="flex items-center justify-between text-[10px] text-slate-500 mt-1.5">
+                                <span>${u.customers == null ? 'Wholesale supplier' : `${formatCustomers(u)} customers`}</span>
+                                <span>${u.capacityGW ? `${u.capacityGW} GW owned` : 'Delivery only'}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            listEl.querySelectorAll('.utility-card').forEach(card => {
+                card.addEventListener('click', () => selectUtility(Number(card.getAttribute('data-id'))));
+            });
+        }
+
+        function highlightActiveCard(id) {
+            listEl.querySelectorAll('.utility-card').forEach(card => {
+                const isActive = Number(card.getAttribute('data-id')) === id;
+                card.classList.toggle('bg-sky-50/70', isActive);
+                card.classList.toggle('border-sky-500', isActive);
+                card.classList.toggle('shadow-sm', isActive);
+                card.classList.toggle('bg-white', !isActive);
+                card.classList.toggle('border-slate-200/90', !isActive);
+            });
+            const activeCard = listEl.querySelector(`.utility-card[data-id="${id}"]`);
+            if (activeCard) activeCard.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+
+        function updateMarkerIcons() {
+            markerMap.forEach((marker, id) => {
+                const u = UTILITIES.find(x => x.id === id);
+                marker.setIcon(createMarkerIcon(u, id === activeUtilityId));
+                marker.setZIndexOffset(id === activeUtilityId ? 1000 : 0);
+            });
+        }
+
+        // Select a utility: draw its service area "bubble", zoom to it, open its info card
+        function selectUtility(id) {
+            const u = UTILITIES.find(x => x.id === id);
+            const marker = markerMap.get(id);
+            if (!u || !marker) return;
+
+            activeUtilityId = id;
+            highlightActiveCard(id);
+            updateMarkerIcons();
+
+            if (window.innerWidth < 768) setMobileDrawer(false);
+
+            const poly = drawActiveArea(u);
+            const bounds = poly.getBounds().extend(marker.getLatLng());
+            const sidePad = window.innerWidth >= 768 ? 360 : 40;
+            map.flyToBounds(bounds, {
+                paddingTopLeft: [40, 40],
+                paddingBottomRight: [sidePad, 40],
+                maxZoom: 8,
+                duration: 0.9
+            });
+            // Open the info card once the camera settles (clicking a marker already opened it)
+            if (pendingPopup) map.off('moveend', pendingPopup);
+            pendingPopup = () => { pendingPopup = null; marker.openPopup(); };
+            map.once('moveend', pendingPopup);
+        }
+
+        function clearSelection() {
+            if (pendingPopup) { map.off('moveend', pendingPopup); pendingPopup = null; }
+            activeUtilityId = null;
+            activeAreaLayer.clearLayers();
+            map.closePopup();
+            highlightActiveCard(null);
+            updateMarkerIcons();
+        }
+
+        function renderMixLegend() {
+            document.getElementById('mix-legend').innerHTML = Object.values(MIX_SOURCES).map(s => `
+                <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:${s.color}"></span>${s.label}</span>
+            `).join('');
+        }
+
+        function updateAll() {
+            renderOwnershipPills();
+            renderRegionPills();
+            renderUtilitiesAndMarkers();
+            // Drop the selection if the selected utility was filtered out
+            if (activeUtilityId && !markerMap.has(activeUtilityId)) clearSelection();
+        }
+
+        // ==========================================
+        // 8. EVENT LISTENERS
+        // ==========================================
+        searchInputEl.addEventListener('input', (e) => {
+            searchQuery = e.target.value;
+            clearSearchBtn.classList.toggle('hidden', searchQuery.length === 0);
+            renderUtilitiesAndMarkers();
+            if (activeUtilityId && !markerMap.has(activeUtilityId)) clearSelection();
+        });
+
+        clearSearchBtn.addEventListener('click', () => {
+            searchQuery = "";
+            searchInputEl.value = "";
+            clearSearchBtn.classList.add('hidden');
+            renderUtilitiesAndMarkers();
+            searchInputEl.focus();
+        });
+
+        resetFiltersBtn.addEventListener('click', () => {
+            selectedOwnership = "All Types";
+            selectedRegion = null;
+            searchQuery = "";
+            searchInputEl.value = "";
+            clearSearchBtn.classList.add('hidden');
+            clearSelection();
+            updateAll();
+        });
+
+        resetViewBtn.addEventListener('click', () => {
+            clearSelection();
+            map.flyTo(DEFAULT_CENTER, DEFAULT_ZOOM, { duration: 0.9 });
+        });
+
+        showAllToggle.addEventListener('change', (e) => {
+            showAllAreas = e.target.checked;
+            drawAllAreas();
+        });
+
+        mobileToggleBtn.addEventListener('click', () => setMobileDrawer(true));
+        closeSidebarBtn.addEventListener('click', () => setMobileDrawer(false));
+        mobileBackdropEl.addEventListener('click', () => setMobileDrawer(false));
+        window.addEventListener('resize', () => map.invalidateSize());
+
+        // Initial Render
+        renderMixLegend();
+        updateAll();
+    </script>
+<!-- Back to infographics home -->
+<a href="../index.html" id="home-link" title="All infographics" style="position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:10000;display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:9999px;background:rgba(15,23,42,.88);color:#fff;font:600 12px/1.2 system-ui,-apple-system,'Segoe UI',sans-serif;text-decoration:none;box-shadow:0 2px 8px rgba(0,0,0,.25);backdrop-filter:blur(4px)">&larr; All infographics</a>
+</body>
+</html>
